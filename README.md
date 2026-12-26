@@ -31,3 +31,7 @@ npm run build
 5. Voice/video rooms with WebRTC and an SFU (LiveKit or mediasoup)
 
 **Important:** this first milestone is a frontend prototype. It does not yet provide real accounts, shared messages between users, persistent storage, or working voice/video. Those require a deployed backend and database.
+
+## GitHub Pages deployment
+
+The site is built with Vite and published from the `dist` directory by `.github/workflows/deploy.yml`. In repository settings, GitHub Pages must use **GitHub Actions** as its deployment source.
