@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   Activity, Bell, BellRing, Check, ChevronDown, Hash, Headphones, Inbox, Mic, MicOff,
   MoreHorizontal, Palette, Plus, Search, Send, Settings, Shield, Smile, Sparkles,
   Trash2, UserRound, Volume2, Wifi, X, MessageSquare
 } from 'lucide-react'
 
-type Message = { id: number; user: string; initials: string; color: string; time: string; text: string }
+type Message = { id: number; user: string; initials: string; color: string; time: string; text: string; local?: boolean }
 type Workspace = { id: string; name: string; topic: string; channels: string[] }
 type UserProfile = { name: string; status: string; customStatus: string; color: string }
 type Preferences = {
@@ -39,7 +39,9 @@ function useStoredState<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(() => {
     try {
       const stored = window.localStorage.getItem(key)
-      return stored ? { ...fallback, ...JSON.parse(stored) } as T : fallback
+      if (!stored) return fallback
+      const parsed = JSON.parse(stored) as T
+      return (Array.isArray(fallback) ? parsed : { ...(fallback as object), ...(parsed as object) }) as T
     } catch { return fallback }
   })
   useEffect(() => {
@@ -59,7 +61,7 @@ function App() {
   const [muted, setMuted] = useState(false)
   const [deafened, setDeafened] = useState(false)
   const [search, setSearch] = useState('')
-  const [showMembers, setShowMembers] = useState(defaultPreferences.showMembers)
+  const [showMembers, setShowMembers] = useState(preferences.showMembers)
   const [notice, setNotice] = useState('')
   const [modal, setModal] = useState<'settings' | 'server' | 'create-channel' | 'create-server' | null>(null)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('profile')
@@ -70,7 +72,7 @@ function App() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
 
   const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId) ?? workspaces[0]
-  const currentMessages = activeWorkspace ? (messages[\`\${activeWorkspace.id}:\${activeChannel}\`] ?? []) : []
+  const currentMessages = activeWorkspace ? (messages[`${activeWorkspace.id}:${activeChannel}`] ?? []) : []
   const people = useMemo(() => [
     { name: profile.name || 'You', status: profile.status, color: profile.color },
     { name: 'Mika', status: 'Online', color: '#8b7cf6' },
@@ -97,10 +99,10 @@ function App() {
   function sendMessage() {
     const text = draft.trim()
     if (!text || !activeWorkspace) return
-    const key = \`\${activeWorkspace.id}:\${activeChannel}\`
+    const key = `${activeWorkspace.id}:${activeChannel}`
     const next: Message = {
       id: Date.now(), user: profile.name || 'You', initials: (profile.name || 'You').slice(0, 2).toUpperCase(),
-      color: profile.color, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text,
+      color: profile.color, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text, local: true,
     }
     setMessages(old => ({ ...old, [key]: [...(old[key] ?? []), next] }))
     setDraft('')
@@ -114,26 +116,26 @@ function App() {
     setActiveChannel(clean)
     setChannelNameDraft('')
     setModal(null)
-    toast(\`#\${clean} created\`)
+    toast(`#${clean} created`)
   }
   function removeChannel(name: string) {
     if (!activeWorkspace) return
     if (activeWorkspace.channels.length <= 1) { toast('A server must keep at least one text channel.'); return }
-    if (!window.confirm(\`Delete #\${name}? Messages in this local channel will no longer be shown.\`)) return
+    if (!window.confirm(`Delete #${name}? Messages in this local channel will no longer be shown.`)) return
     setWorkspaces(old => old.map(w => w.id === activeWorkspace.id ? { ...w, channels: w.channels.filter(c => c !== name) } : w))
     if (activeChannel === name) setActiveChannel(activeWorkspace.channels.find(c => c !== name) ?? 'general')
-    toast(\`#\${name} deleted\`)
+    toast(`#${name} deleted`)
   }
   function createWorkspace() {
     const name = newServerDraft.trim()
     if (!name) { toast('Enter a server name first.'); return }
-    const next: Workspace = { id: \`server-\${Date.now()}\`, name, topic: 'A new place to talk.', channels: ['general', 'off-topic'] }
+    const next: Workspace = { id: `server-${Date.now()}`, name, topic: 'A new place to talk.', channels: ['general', 'off-topic'] }
     setWorkspaces(old => [...old, next])
     setActiveWorkspaceId(next.id)
     setActiveChannel('general')
     setNewServerDraft('')
     setModal(null)
-    toast(\`\${name} created on this device\`)
+    toast(`${name} created on this device`)
   }
   function saveWorkspaceSettings() {
     if (!activeWorkspace) return
@@ -145,7 +147,7 @@ function App() {
   }
   function deleteWorkspace() {
     if (!activeWorkspace || workspaces.length <= 1) { toast('Keep at least one server in your workspace list.'); return }
-    if (!window.confirm(\`Delete "\${activeWorkspace.name}" from this browser?\`)) return
+    if (!window.confirm(`Delete "${activeWorkspace.name}" from this browser?`)) return
     const remaining = workspaces.filter(w => w.id !== activeWorkspace.id)
     setWorkspaces(remaining)
     setActiveWorkspaceId(remaining[0].id)
@@ -155,7 +157,7 @@ function App() {
   }
   function deleteMessage(messageId: number) {
     if (!activeWorkspace) return
-    const key = \`\${activeWorkspace.id}:\${activeChannel}\`
+    const key = `${activeWorkspace.id}:${activeChannel}`
     setMessages(old => ({ ...old, [key]: (old[key] ?? []).filter(m => m.id !== messageId) }))
   }
   function updateProfile<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
@@ -167,15 +169,15 @@ function App() {
   }
 
   return <div
-    className={\`app-shell theme-\${preferences.theme}\${preferences.compact ? ' compact' : ''}\${preferences.reduceMotion ? ' reduce-motion' : ''}\`}
-    style={{ ['--accent' as string]: preferences.accent } as React.CSSProperties}
+    className={`app-shell theme-${preferences.theme}${preferences.compact ? ' compact' : ''}${preferences.reduceMotion ? ' reduce-motion' : ''}${showMembers ? '' : ' no-members'}`}
+    style={{ ['--accent' as string]: preferences.accent } as CSSProperties}
   >
     <aside className="server-rail">
       <div className="brand-mark">D<span>X</span></div>
       <div className="rail-divider" />
       {workspaces.map(workspace => <button
         key={workspace.id}
-        className={\`server-icon\${activeWorkspace?.id === workspace.id ? ' selected' : ''}\`}
+        className={`server-icon${activeWorkspace?.id === workspace.id ? ' selected' : ''}`}
         title={workspace.name}
         onClick={() => { setActiveWorkspaceId(workspace.id); setActiveChannel(workspace.channels[0] ?? 'general') }}
       >{workspace.name.slice(0, 1).toUpperCase()}</button>)}
@@ -196,11 +198,11 @@ function App() {
       </button>
       <div className="sidebar-scroll">
         <div className="side-label">TEXT CHANNELS <button title="Create channel" onClick={() => setModal('create-channel')}><Plus size={15}/></button></div>
-        <div className="channel-list">{activeWorkspace?.channels.map(channel => <div className={\`channel-row\${activeChannel === channel ? ' selected' : ''}\`} key={channel}>
+        <div className="channel-list">{activeWorkspace?.channels.map(channel => <div className={`channel-row${activeChannel === channel ? ' selected' : ''}`} key={channel}>
           <button className={activeChannel === channel ? 'channel active' : 'channel'} onClick={() => setActiveChannel(channel)}>
             <Hash size={17}/><span>{channel}</span>
           </button>
-          <button className="channel-delete" title={\`Delete \${channel}\`} onClick={() => removeChannel(channel)}><X size={13}/></button>
+          <button className="channel-delete" title={`Delete ${channel}`} onClick={() => removeChannel(channel)}><X size={13}/></button>
         </div>)}</div>
         <div className="side-label voice-label">VOICE ROOMS <button title="Voice rooms" onClick={() => toast('Voice rooms need a real-time voice server.')}><Plus size={15}/></button></div>
         <button className="voice-channel" onClick={() => toast('Voice chat is not connected yet. A voice server is still required.')}><Volume2 size={16}/> The Hangout</button>
@@ -234,7 +236,7 @@ function App() {
             <div className="avatar" style={{ background: message.color }}>{message.initials}</div>
             <div className="message-body">
               <div className="message-meta"><b>{message.user}</b><time>{message.time}</time>
-                {message.user === profile.name && <button className="message-delete" title="Delete message" onClick={() => deleteMessage(message.id)}><Trash2 size={13}/></button>}
+                {message.local && <button className="message-delete" title="Delete message" onClick={() => deleteMessage(message.id)}><Trash2 size={13}/></button>}
               </div>
               <p>{message.text}</p>
             </div>
@@ -244,7 +246,7 @@ function App() {
       </section>
       <form className="composer" onSubmit={e => { e.preventDefault(); sendMessage() }}>
         <button type="button" className="composer-plus" title="Attachments" onClick={() => toast('File uploads will be added when storage and accounts are connected.')}><Plus size={20}/></button>
-        <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={\`Message #\${activeChannel}\`} aria-label="Write a message"/>
+        <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={`Message #${activeChannel}`} aria-label="Write a message"/>
         <div className="emoji-anchor">
           <button type="button" className="composer-tool" title="Emoji" onClick={() => setShowEmojiPicker(v => !v)}><Smile size={19}/></button>
           {showEmojiPicker && <div className="emoji-picker">{emojiChoices.map(emoji => <button type="button" key={emoji} onClick={() => { setDraft(v => v + emoji); setShowEmojiPicker(false) }}>{emoji}</button>)}</div>}
@@ -257,8 +259,8 @@ function App() {
     {showMembers && <aside className="members-sidebar">
       <div className="members-title">MEMBERS — {filteredPeople.length}</div>
       <div className="member-group">ONLINE — {filteredPeople.filter(p => p.status === 'Online').length}</div>
-      {filteredPeople.map((person, index) => <div className="member" key={\`\${person.name}-\${index}\`}>
-        <div className="avatar small" style={{ background: person.color }}>{person.name.slice(0, 2).toUpperCase()}<span className={\`status-dot\${person.status === 'Away' ? ' away' : ''}\`}/></div>
+      {filteredPeople.map((person, index) => <div className="member" key={`${person.name}-${index}`}>
+        <div className="avatar small" style={{ background: person.color }}>{person.name.slice(0, 2).toUpperCase()}<span className={`status-dot${person.status === 'Away' ? ' away' : ''}`}/></div>
         <span>{person.name}</span><span className="member-status">{person.status}</span>
       </div>)}
       {filteredPeople.length === 0 && <p className="empty-search">No members found.</p>}
@@ -291,7 +293,7 @@ function App() {
             <label className="field-label">DISPLAY NAME<input maxLength={24} value={profile.name} onChange={e => updateProfile('name', e.target.value)} placeholder="Your name"/></label>
             <label className="field-label">CUSTOM STATUS<input maxLength={50} value={profile.customStatus} onChange={e => updateProfile('customStatus', e.target.value)} placeholder="What are you up to?"/></label>
             <label className="field-label">STATUS<select value={profile.status} onChange={e => updateProfile('status', e.target.value)}><option>Online</option><option>Away</option><option>Do not disturb</option><option>Invisible</option></select></label>
-            <div className="field-label">AVATAR COLOR<div className="avatar-colors">{['#b27d54', '#7667dc', '#398bd8', '#1ca68a', '#d45b88', '#d17b45'].map(color => <button type="button" key={color} aria-label={\`Set avatar color \${color}\`} className={profile.color === color ? 'avatar-color selected' : 'avatar-color'} style={{ background: color }} onClick={() => updateProfile('color', color)} />)}</div></div>
+            <div className="field-label">AVATAR COLOR<div className="avatar-colors">{['#b27d54', '#7667dc', '#398bd8', '#1ca68a', '#d45b88', '#d17b45'].map(color => <button type="button" key={color} aria-label={`Set avatar color ${color}`} className={profile.color === color ? 'avatar-color selected' : 'avatar-color'} style={{ background: color }} onClick={() => updateProfile('color', color)} />)}</div></div>
             <p className="settings-help">These profile details are local to this browser. Other users cannot see them yet.</p>
           </div>}
           {settingsTab === 'appearance' && <div className="settings-section">
@@ -300,7 +302,7 @@ function App() {
               <button className={preferences.theme === 'oled' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'oled')}><span className="theme-swatch oled-swatch"/>OLED black</button>
               <button className={preferences.theme === 'light' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'light')}><span className="theme-swatch light-swatch"/>Light</button>
             </div></div>
-            <div className="setting-block"><b>Accent color</b><span>Change the highlight color across the interface.</span><div className="accent-choices">{accentChoices.map(color => <button type="button" key={color} aria-label={\`Set accent \${color}\`} className={preferences.accent === color ? 'accent-choice selected' : 'accent-choice'} style={{ background: color }} onClick={() => updatePreferences('accent', color)}>{preferences.accent === color && <Check size={15}/>}</button>)}</div></div>
+            <div className="setting-block"><b>Accent color</b><span>Change the highlight color across the interface.</span><div className="accent-choices">{accentChoices.map(color => <button type="button" key={color} aria-label={`Set accent ${color}`} className={preferences.accent === color ? 'accent-choice selected' : 'accent-choice'} style={{ background: color }} onClick={() => updatePreferences('accent', color)}>{preferences.accent === color && <Check size={15}/>}</button>)}</div></div>
             <label className="setting-toggle"><span><b>Compact layout</b><small>Reduce spacing between channels and messages.</small></span><input type="checkbox" checked={preferences.compact} onChange={e => updatePreferences('compact', e.target.checked)}/><i/></label>
             <label className="setting-toggle"><span><b>Reduce motion</b><small>Turn off most interface animations.</small></span><input type="checkbox" checked={preferences.reduceMotion} onChange={e => updatePreferences('reduceMotion', e.target.checked)}/><i/></label>
           </div>}
