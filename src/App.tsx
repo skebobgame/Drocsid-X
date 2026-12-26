@@ -386,22 +386,23 @@ function App() {
     {modal === 'settings' && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
       <section className="settings-window" role="dialog" aria-modal="true" aria-label="User settings">
         <aside className="settings-nav">
-          <div className="settings-nav-title">USER SETTINGS</div>
-          <button className={settingsTab === 'profile' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('profile')}><UserRound size={16}/> My profile</button>
-          <button className={settingsTab === 'appearance' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('appearance')}><Palette size={16}/> Appearance</button>
-          <button className={settingsTab === 'notifications' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('notifications')}><BellRing size={16}/> Notifications</button>
-          <button className={settingsTab === 'privacy' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('privacy')}><Shield size={16}/> Privacy & activity</button>
-          <div className="settings-nav-foot">DROCSID X · PREVIEW</div>
+          <div className="settings-nav-title">{t('userSettings')}</div>
+          <button className={settingsTab === 'profile' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('profile')}><UserRound size={16}/> {t('myProfile')}</button>
+          <button className={settingsTab === 'appearance' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('appearance')}><Palette size={16}/> {t('appearance')}</button>
+          <button className={settingsTab === 'language' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('language')}><Languages size={16}/> {t('languageRegion')}</button>
+          <button className={settingsTab === 'notifications' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('notifications')}><BellRing size={16}/> {t('notifications')}</button>
+          <button className={settingsTab === 'privacy' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('privacy')}><Shield size={16}/> {t('privacyActivity')}</button>
+          <button className="settings-shortcut-link" onClick={() => setShortcutsOpen(true)}>{t('shortcuts')} · Ctrl + Shift + ?</button><div className="settings-nav-foot">DROCSID X · {t('preview')}</div>
         </aside>
         <div className="settings-content">
-          <div className="settings-header"><div><span className="settings-kicker">SETTINGS</span><h2>{settingsTab === 'profile' ? 'My profile' : settingsTab === 'appearance' ? 'Appearance' : settingsTab === 'notifications' ? 'Notifications' : 'Privacy & activity'}</h2></div><button className="modal-close" onClick={() => setModal(null)} title="Close settings"><X size={19}/></button></div>
+          <div className="settings-header"><div><span className="settings-kicker">{t('settings')}</span><h2>{settingsTab === 'profile' ? t('myProfile') : settingsTab === 'appearance' ? t('appearance') : settingsTab === 'language' ? t('languageRegion') : settingsTab === 'notifications' ? t('notifications') : t('privacyActivity')}</h2></div><button className="modal-close" onClick={() => setModal(null)} title="Close settings"><X size={19}/></button></div>
           {settingsTab === 'profile' && <div className="settings-section">
-            <div className="profile-preview"><div className="profile-big-avatar" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}</div><div><b>{profile.name || 'You'}</b><span>{profile.status} · saved on this device</span></div></div>
-            <label className="field-label">DISPLAY NAME<input maxLength={24} value={profile.name} onChange={e => updateProfile('name', e.target.value)} placeholder="Your name"/></label>
-            <label className="field-label">CUSTOM STATUS<input maxLength={50} value={profile.customStatus} onChange={e => updateProfile('customStatus', e.target.value)} placeholder="What are you up to?"/></label>
-            <label className="field-label">STATUS<select value={profile.status} onChange={e => updateProfile('status', e.target.value)}><option>Online</option><option>Away</option><option>Do not disturb</option><option>Invisible</option></select></label>
-            <div className="field-label">AVATAR COLOR<div className="avatar-colors">{['#b27d54', '#7667dc', '#398bd8', '#1ca68a', '#d45b88', '#d17b45'].map(color => <button type="button" key={color} aria-label={`Set avatar color ${color}`} className={profile.color === color ? 'avatar-color selected' : 'avatar-color'} style={{ background: color }} onClick={() => updateProfile('color', color)} />)}</div></div>
-            <p className="settings-help">These profile details are local to this browser. Other users cannot see them yet.</p>
+            <div className="profile-preview"><div className="profile-big-avatar" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}</div><div><b>{profile.name || 'You'}</b><span>{profile.status} · {t('savedOnDevice')}</span></div></div>
+            <label className="field-label">{t('displayName')}<input maxLength={24} value={profile.name} onChange={e => updateProfile('name', e.target.value)} placeholder="Your name"/></label>
+            <label className="field-label">{t('customStatus')}<input maxLength={50} value={profile.customStatus} onChange={e => updateProfile('customStatus', e.target.value)} placeholder="What are you up to?"/></label>
+            <label className="field-label">{t('status')}<select value={profile.status} onChange={e => updateProfile('status', e.target.value)}><option>Online</option><option>Away</option><option>Do not disturb</option><option>Invisible</option></select></label>
+            <div className="field-label">{t('avatarColor')}<div className="avatar-colors">{['#b27d54', '#7667dc', '#398bd8', '#1ca68a', '#d45b88', '#d17b45'].map(color => <button type="button" key={color} aria-label={`Set avatar color ${color}`} className={profile.color === color ? 'avatar-color selected' : 'avatar-color'} style={{ background: color }} onClick={() => updateProfile('color', color)} />)}</div></div>
+            <p className="settings-help">{t('localProfileHelp')}</p>
           </div>}
           {settingsTab === 'appearance' && <div className="settings-section">
             <div className="setting-block"><b>Theme</b><span>Choose how Drocsid X looks on this device.</span><div className="theme-choices">
