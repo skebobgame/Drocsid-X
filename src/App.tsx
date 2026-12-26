@@ -328,6 +328,8 @@ function App() {
         <div className="top-actions">
           <button className="icon-button" title="Notification settings" onClick={() => openSettings('notifications')}><Bell size={19}/></button>
           <button className="icon-button" title={t('showMemberList')} onClick={() => updatePreferences('showMembers', !showMembers)}><Inbox size={19}/></button>
+          <button className="icon-button" title={t('quickSwitcher')} onClick={() => { setQuickSwitcherOpen(true); setQuickSwitcherQuery('') }}><Search size={19}/></button>
+          <button className="icon-button" title={t('pinnedMessages')} onClick={() => setShowPinned(v => !v)}><Pin size={18}/></button>
           <div className="search-box message-search-box"><Search size={16}/><input value={messageSearch} onChange={e => setMessageSearch(e.target.value)} placeholder={t('searchMessages')} aria-label={t('searchMessages')}/></div>
           <div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a member" aria-label="Find a member"/></div>
         </div>
@@ -452,32 +454,48 @@ function App() {
 
     {modal === 'server' && activeWorkspace && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
       <section className="simple-modal" role="dialog" aria-modal="true" aria-label="Server settings">
-        <div className="simple-modal-header"><div><span className="settings-kicker">WORKSPACE</span><h2>Server settings</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
-        <label className="field-label">SERVER NAME<input maxLength={32} value={serverNameDraft} onChange={e => setServerNameDraft(e.target.value)}/></label>
-        <label className="field-label">SERVER DESCRIPTION<input maxLength={90} value={serverTopicDraft} onChange={e => setServerTopicDraft(e.target.value)}/></label>
-        <div className="simple-modal-actions"><button className="danger-button" onClick={deleteWorkspace}>Delete server</button><button className="primary-button" onClick={saveWorkspaceSettings}>Save changes</button></div>
-        <p className="settings-help">Server changes apply only to this browser. A shared server needs a backend.</p>
+        <div className="simple-modal-header"><div><span className="settings-kicker">{t('workspace')}</span><h2>{t('serverSettings')}</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
+        <label className="field-label">{t('serverName')}<input maxLength={32} value={serverNameDraft} onChange={e => setServerNameDraft(e.target.value)}/></label>
+        <label className="field-label">{t('serverDescription')}<input maxLength={90} value={serverTopicDraft} onChange={e => setServerTopicDraft(e.target.value)}/></label>
+        <div className="simple-modal-actions"><button className="danger-button" onClick={deleteWorkspace}>{t('deleteServer')}</button><button className="primary-button" onClick={saveWorkspaceSettings}>{t('saveChanges')}</button></div>
+        <p className="settings-help">{t('serverLocalHelp')}</p>
       </section>
     </div>}
 
     {modal === 'create-channel' && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
       <section className="simple-modal" role="dialog" aria-modal="true" aria-label="Create channel">
-        <div className="simple-modal-header"><div><span className="settings-kicker">NEW CHANNEL</span><h2>Create a text channel</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
-        <label className="field-label">CHANNEL NAME<input autoFocus maxLength={32} value={channelNameDraft} onChange={e => setChannelNameDraft(e.target.value)} placeholder="e.g. clips-and-memes"/></label>
-        <p className="settings-help">Use letters, numbers, hyphens or underscores. The channel is saved in this browser.</p>
-        <div className="simple-modal-actions"><button className="secondary-button" onClick={() => setModal(null)}>Cancel</button><button className="primary-button" onClick={createChannel}>Create channel</button></div>
+        <div className="simple-modal-header"><div><span className="settings-kicker">{t('newChannelKicker')}</span><h2>{t('newChannel')}</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
+        <label className="field-label">{t('channelName')}<input autoFocus maxLength={32} value={channelNameDraft} onChange={e => setChannelNameDraft(e.target.value)} placeholder="e.g. clips-and-memes"/></label>
+        <p className="settings-help">{t('createChannelHelp')}</p>
+        <div className="simple-modal-actions"><button className="secondary-button" onClick={() => setModal(null)}>{t('cancel')}</button><button className="primary-button" onClick={createChannel}>{t('create')}</button></div>
       </section>
     </div>}
 
     {modal === 'create-server' && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
       <section className="simple-modal" role="dialog" aria-modal="true" aria-label="Create server">
-        <div className="simple-modal-header"><div><span className="settings-kicker">NEW WORKSPACE</span><h2>Create a server</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
-        <label className="field-label">SERVER NAME<input autoFocus maxLength={32} value={newServerDraft} onChange={e => setNewServerDraft(e.target.value)} placeholder="My community"/></label>
-        <p className="settings-help">Creates a local workspace with #general and #off-topic. It will not be visible to other people until accounts and a server are connected.</p>
-        <div className="simple-modal-actions"><button className="secondary-button" onClick={() => setModal(null)}>Cancel</button><button className="primary-button" onClick={createWorkspace}>Create server</button></div>
+        <div className="simple-modal-header"><div><span className="settings-kicker">{t('newWorkspaceKicker')}</span><h2>{t('newWorkspace')}</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
+        <label className="field-label">{t('serverName')}<input autoFocus maxLength={32} value={newServerDraft} onChange={e => setNewServerDraft(e.target.value)} placeholder="My community"/></label>
+        <p className="settings-help">{t('createServerHelp')}</p>
+        <div className="simple-modal-actions"><button className="secondary-button" onClick={() => setModal(null)}>{t('cancel')}</button><button className="primary-button" onClick={createWorkspace}>{t('create')}</button></div>
       </section>
     </div>}
 
+    {quickSwitcherOpen && <div className="quick-switcher-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setQuickSwitcherOpen(false) }}>
+      <section className="quick-switcher" role="dialog" aria-modal="true" aria-label={t('quickSwitcher')}>
+        <div className="quick-switcher-input"><Search size={18}/><input autoFocus value={quickSwitcherQuery} onChange={e => setQuickSwitcherQuery(e.target.value)} placeholder={t('findChannelOrServer')}/><kbd>ESC</kbd></div>
+        <div className="quick-switcher-results">{workspaces.flatMap(workspace => workspace.channels.map(channel => ({ workspace, channel }))).filter(item => (item.workspace.name + ' ' + item.channel).toLowerCase().includes(quickSwitcherQuery.toLowerCase())).map(item => <button key={item.workspace.id + ':' + item.channel} onClick={() => jumpToChannel(item.workspace.id, item.channel)}><span className="quick-result-glyph">#</span><span><b>{item.channel}</b><small>{item.workspace.name}</small></span></button>)}</div>
+      </section>
+    </div>}
+    {shortcutsOpen && <div className="quick-switcher-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setShortcutsOpen(false) }}>
+      <section className="shortcuts-dialog" role="dialog" aria-modal="true" aria-label={t('shortcuts')}>
+        <div className="simple-modal-header"><div><span className="settings-kicker">DROCSID X</span><h2>{t('shortcuts')}</h2></div><button className="modal-close" onClick={() => setShortcutsOpen(false)}><X size={19}/></button></div>
+        <p className="settings-help">{t('shortcutsHelp')}</p>
+        <div className="shortcut-row"><span>{t('quickSwitcher')}</span><kbd>Ctrl</kbd><b>+</b><kbd>K</kbd></div>
+        <div className="shortcut-row"><span>{t('showMemberList')}</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>M</kbd></div>
+        <div className="shortcut-row"><span>{t('shortcuts')}</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>?</kbd></div>
+        <div className="simple-modal-actions"><button className="primary-button" onClick={() => setShortcutsOpen(false)}>{t('done')}</button></div>
+      </section>
+    </div>}
     {notice && <div className="toast">{notice}</div>}
   </div>
 }
