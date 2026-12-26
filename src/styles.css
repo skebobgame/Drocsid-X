@@ -152,3 +152,58 @@
   .channel-delete { opacity:1; }
   .voice-dock { max-width:calc(100vw - 76px); }
 }
+
+
+/* Language selector, quick navigation, pinned chat messages and Discord-like actions */
+.settings-shortcut-link {
+  display:block; margin-top:auto; padding:10px; border:0; border-radius:7px;
+  background:transparent; color:#858a97; text-align:left; font:10px 'DM Sans'; cursor:pointer;
+}
+.settings-shortcut-link:hover { background:#292d36; color:#eee; }
+.message-actions { margin-left:auto; display:flex; align-items:center; gap:3px; opacity:0; transition:opacity .15s; }
+.message:hover .message-actions,.message:focus-within .message-actions { opacity:1; }
+.message-actions button { width:25px; height:24px; display:grid; place-items:center; border:0; border-radius:5px; background:#30333c; color:#aeb2be; cursor:pointer; }
+.message-actions button:hover { background:var(--accent); color:#fff; }
+.message-meta { width:100%; }
+.message-search-box { width:170px; }
+.message-search-box input { min-width:0; }
+.pinned-panel { max-height:190px; overflow:auto; margin:13px 0 0; padding:10px 12px; border:1px solid #554b76; border-radius:9px; background:#292536; }
+.pinned-panel-title { display:flex; align-items:center; gap:8px; color:#d5caff; font-size:11px; font-weight:700; }
+.pinned-panel-title button { margin-left:auto; width:24px; height:24px; display:grid; place-items:center; border:0; border-radius:5px; background:transparent; color:#a8a0bd; cursor:pointer; }
+.pinned-panel-title button:hover { background:#403953; color:#fff; }
+.pinned-panel>p { color:#9a96a5; font-size:11px; }
+.pinned-item { width:100%; display:flex; flex-direction:column; gap:4px; padding:9px 5px; border:0; border-top:1px solid #3d374c; background:transparent; color:#d7d4e0; text-align:left; cursor:pointer; }
+.pinned-item b { font-size:11px; }
+.pinned-item span { font-size:11px; color:#aaa6b5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.editing-banner { display:flex; align-items:center; justify-content:space-between; margin:0 22px 6px; padding:7px 10px; border-radius:7px; background:#343044; color:#d3caff; font-size:10px; }
+.editing-banner button { border:0; background:transparent; color:#d3caff; font-size:10px; cursor:pointer; }
+.quick-switcher-backdrop { position:fixed; inset:0; z-index:50; display:flex; justify-content:center; align-items:flex-start; padding:15vh 16px 20px; background:#08090dcc; backdrop-filter:blur(7px); }
+.quick-switcher,.shortcuts-dialog { width:min(560px,96vw); padding:12px; border:1px solid #3d414c; border-radius:13px; background:#22252d; color:#e8e9ef; box-shadow:0 25px 90px #000b; }
+.quick-switcher-input { height:47px; display:flex; align-items:center; gap:10px; padding:0 12px; border:1px solid #454956; border-radius:8px; color:#9ea3b1; background:#191c23; }
+.quick-switcher-input input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#f1f1f5; font:13px 'DM Sans'; }
+.quick-switcher-input kbd,.shortcut-row kbd { min-width:24px; padding:4px 6px; border:1px solid #4b505c; border-radius:5px; background:#30343e; color:#c2c6d0; text-align:center; font:10px 'DM Sans'; }
+.quick-switcher-results { max-height:340px; overflow:auto; padding-top:8px; }
+.quick-switcher-results>button { width:100%; display:flex; align-items:center; gap:11px; padding:10px; border:0; border-radius:7px; background:transparent; color:#dce0e8; text-align:left; cursor:pointer; }
+.quick-switcher-results>button:hover { background:#343044; }
+.quick-result-glyph { width:29px; height:29px; display:grid; place-items:center; border-radius:8px; background:#343044; color:#c2b7ff; font-size:19px; }
+.quick-switcher-results>button>span:last-child { display:grid; gap:3px; }
+.quick-switcher-results b { font-size:12px; }
+.quick-switcher-results small { color:#888e9c; font-size:10px; }
+.shortcuts-dialog { padding:22px; }
+.shortcut-row { display:flex; align-items:center; gap:7px; min-height:46px; border-top:1px solid #393d47; color:#dfe1e8; font-size:11px; }
+.shortcut-row span { flex:1; }
+.shortcuts-dialog .simple-modal-actions { justify-content:flex-end; }
+@media(max-width:1050px) {
+  .message-search-box { width:150px; }
+}
+@media(max-width:760px) {
+  .topbar { padding:0 12px; }
+  .top-actions { gap:3px; }
+  .message-search-box { width:125px; }
+  .top-actions .search-box:not(.message-search-box) { display:none; }
+}
+@media(max-width:650px) {
+  .message-search-box { width:115px; }
+  .editing-banner { margin-left:12px; margin-right:12px; }
+  .message-actions { opacity:1; }
+}
