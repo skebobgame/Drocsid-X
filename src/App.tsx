@@ -5,7 +5,7 @@ import {
   Trash2, UserRound, Volume2, Wifi, X, MessageSquare, Copy, Pin, Pencil, Languages
 } from 'lucide-react'
 
-type Message = { id: number; user: string; initials: string; color: string; time: string; text: string; local?: boolean }
+type Message = { id: number; user: string; initials: string; color: string; time: string; text: string; local?: boolean; reactions?: string[] }
 type Workspace = { id: string; name: string; topic: string; channels: string[] }
 type UserProfile = { name: string; status: string; customStatus: string; color: string }
 type Preferences = {
@@ -48,7 +48,7 @@ const translations = {
     noMessages:'No messages yet', startConversation:'Start the conversation in', searchMembers:'Find a member', searchMessages:'Search messages', newServer:'Create a server', serverSettings:'Server settings', newChannel:'Create a text channel',
     channelName:'CHANNEL NAME', newWorkspace:'Create a server', serverName:'SERVER NAME', serverDescription:'SERVER DESCRIPTION', cancel:'Cancel', create:'Create', deleteServer:'Delete server', saveChanges:'Save changes',
     languageLabel:'INTERFACE LANGUAGE', languageHelp:'Choose the language used by menus, settings and interface labels.', interfaceLanguage:'Interface language', timeFormat:'Time format', twentyFour:'24-hour clock', twelve:'12-hour clock',
-    pinnedMessages:'Pinned messages', pin:'Pin', unpin:'Unpin', edit:'Edit', copy:'Copy', delete:'Delete', saveEdit:'Save edit', cancelEdit:'Cancel edit', quickSwitcher:'Quick switcher', shortcuts:'Keyboard shortcuts', shortcutsHelp:'Use these shortcuts anywhere in Drocsid X.', voiceNotConnected:'Not connected to voice',
+    pinnedMessages:'Pinned messages', pin:'Pin', unpin:'Unpin', edit:'Edit', copy:'Copy', delete:'Delete', addReaction:'Add reaction', saveEdit:'Save edit', cancelEdit:'Cancel edit', quickSwitcher:'Quick switcher', shortcuts:'Keyboard shortcuts', shortcutsHelp:'Use these shortcuts anywhere in Drocsid X.', voiceNotConnected:'Not connected to voice',
     createChannelHelp:'Use letters, numbers, hyphens or underscores. The channel is saved in this browser.', createServerHelp:'Creates a local workspace with #general and #off-topic. It will not be visible to other people until accounts and a server are connected.',
     serverLocalHelp:'Server changes apply only to this browser. A shared server needs a backend.', yourSpace:'YOUR SPACE', workspace:'WORKSPACE', newWorkspaceKicker:'NEW WORKSPACE', newChannelKicker:'NEW CHANNEL',
     welcome:'Welcome to', channelBeginning:'This is the beginning of the', attachmentsHelp:'File uploads need connected storage and accounts.', microphonePreview:'Microphone preview mute', audioPreview:'Audio preview mute', findChannelOrServer:'Search servers and channels',
@@ -63,7 +63,7 @@ const translations = {
     noMessages:'Сообщений пока нет', startConversation:'Начни общение в канале', searchMembers:'Найти участника', searchMessages:'Поиск сообщений', newServer:'Создать сервер', serverSettings:'Настройки сервера', newChannel:'Создать текстовый канал',
     channelName:'НАЗВАНИЕ КАНАЛА', newWorkspace:'Создать сервер', serverName:'НАЗВАНИЕ СЕРВЕРА', serverDescription:'ОПИСАНИЕ СЕРВЕРА', cancel:'Отмена', create:'Создать', deleteServer:'Удалить сервер', saveChanges:'Сохранить',
     languageLabel:'ЯЗЫК ИНТЕРФЕЙСА', languageHelp:'Выберите язык меню, настроек и элементов интерфейса.', interfaceLanguage:'Язык интерфейса', timeFormat:'Формат времени', twentyFour:'24-часовой формат', twelve:'12-часовой формат',
-    pinnedMessages:'Закреплённые сообщения', pin:'Закрепить', unpin:'Открепить', edit:'Изменить', copy:'Копировать', delete:'Удалить', saveEdit:'Сохранить изменения', cancelEdit:'Отменить редактирование', quickSwitcher:'Быстрое переключение', shortcuts:'Горячие клавиши', shortcutsHelp:'Эти сочетания работают в любой части Drocsid X.', voiceNotConnected:'Не подключено к голосовому чату',
+    pinnedMessages:'Закреплённые сообщения', pin:'Закрепить', unpin:'Открепить', edit:'Изменить', copy:'Копировать', delete:'Удалить', addReaction:'Добавить реакцию', saveEdit:'Сохранить изменения', cancelEdit:'Отменить редактирование', quickSwitcher:'Быстрое переключение', shortcuts:'Горячие клавиши', shortcutsHelp:'Эти сочетания работают в любой части Drocsid X.', voiceNotConnected:'Не подключено к голосовому чату',
     createChannelHelp:'Используй буквы, цифры, дефисы или подчёркивания. Канал сохранится в этом браузере.', createServerHelp:'Создаётся локальный сервер с каналами #general и #off-topic. Другие люди его не увидят без аккаунтов и сервера.',
     serverLocalHelp:'Изменения сервера доступны только в этом браузере. Для общего сервера нужен backend.', yourSpace:'ТВОЁ ПРОСТРАНСТВО', workspace:'СЕРВЕР', newWorkspaceKicker:'НОВЫЙ СЕРВЕР', newChannelKicker:'НОВЫЙ КАНАЛ',
     welcome:'Добро пожаловать в', channelBeginning:'Это начало канала', attachmentsHelp:'Загрузка файлов появится после подключения хранилища и аккаунтов.', microphonePreview:'Отключить микрофон (предпросмотр)', audioPreview:'Отключить звук (предпросмотр)', findChannelOrServer:'Поиск серверов и каналов',
@@ -78,7 +78,7 @@ const translations = {
     noMessages:'Žinučių dar nėra', startConversation:'Pradėkite pokalbį kanale', searchMembers:'Rasti narį', searchMessages:'Ieškoti žinučių', newServer:'Sukurti serverį', serverSettings:'Serverio nustatymai', newChannel:'Sukurti teksto kanalą',
     channelName:'KANALO PAVADINIMAS', newWorkspace:'Sukurti serverį', serverName:'SERVERIO PAVADINIMAS', serverDescription:'SERVERIO APRAŠYMAS', cancel:'Atšaukti', create:'Sukurti', deleteServer:'Ištrinti serverį', saveChanges:'Išsaugoti',
     languageLabel:'SĄSAJOS KALBA', languageHelp:'Pasirinkite meniu, nustatymų ir sąsajos elementų kalbą.', interfaceLanguage:'Sąsajos kalba', timeFormat:'Laiko formatas', twentyFour:'24 valandų formatas', twelve:'12 valandų formatas',
-    pinnedMessages:'Prisegtos žinutės', pin:'Prisegti', unpin:'Atsegti', edit:'Redaguoti', copy:'Kopijuoti', delete:'Ištrinti', saveEdit:'Išsaugoti pakeitimą', cancelEdit:'Atšaukti redagavimą', quickSwitcher:'Greitas perjungimas', shortcuts:'Spartieji klavišai', shortcutsHelp:'Šie klavišai veikia visoje Drocsid X sąsajoje.', voiceNotConnected:'Neprisijungta prie balso pokalbio',
+    pinnedMessages:'Prisegtos žinutės', pin:'Prisegti', unpin:'Atsegti', edit:'Redaguoti', copy:'Kopijuoti', delete:'Ištrinti', addReaction:'Pridėti reakciją', saveEdit:'Išsaugoti pakeitimą', cancelEdit:'Atšaukti redagavimą', quickSwitcher:'Greitas perjungimas', shortcuts:'Spartieji klavišai', shortcutsHelp:'Šie klavišai veikia visoje Drocsid X sąsajoje.', voiceNotConnected:'Neprisijungta prie balso pokalbio',
     createChannelHelp:'Naudokite raides, skaičius, brūkšnelius arba pabraukimus. Kanalas bus išsaugotas šioje naršyklėje.', createServerHelp:'Sukuriama vietinė darbo sritis su #general ir #off-topic. Kiti žmonės jos nematys, kol nebus prijungtos paskyros ir serveris.',
     serverLocalHelp:'Serverio pakeitimai taikomi tik šiai naršyklei. Bendram serveriui reikia backend.', yourSpace:'JŪSŲ ERDVĖ', workspace:'SERVERIS', newWorkspaceKicker:'NAUJAS SERVERIS', newChannelKicker:'NAUJAS KANALAS',
     welcome:'Sveiki atvykę į', channelBeginning:'Tai kanalo pradžia', attachmentsHelp:'Failų įkėlimui reikės prijungtos saugyklos ir paskyrų.', microphonePreview:'Nutildyti mikrofoną (peržiūra)', audioPreview:'Nutildyti garsą (peržiūra)', findChannelOrServer:'Ieškoti serverių ir kanalų',
@@ -127,6 +127,7 @@ function App() {
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
   const [quickSwitcherQuery, setQuickSwitcherQuery] = useState('')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [reactionPickerFor, setReactionPickerFor] = useState<number | null>(null)
 
   const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId) ?? workspaces[0]
   const messageKey = activeWorkspace ? `${activeWorkspace.id}:${activeChannel}` : ''
@@ -210,6 +211,15 @@ function App() {
     const alreadyPinned = (pinnedMessages[key] ?? []).includes(message.id)
     setPinnedMessages(old => ({ ...old, [key]: alreadyPinned ? (old[key] ?? []).filter(id => id !== message.id) : [...(old[key] ?? []), message.id] }))
     toast(alreadyPinned ? 'Message unpinned' : 'Message pinned in this browser')
+  }
+  function toggleReaction(messageId: number, emoji: string) {
+    const key = messageKey
+    setMessages(old => ({ ...old, [key]: (old[key] ?? []).map(m => {
+      if (m.id !== messageId) return m
+      const reactions = m.reactions ?? []
+      return { ...m, reactions: reactions.includes(emoji) ? reactions.filter(item => item !== emoji) : [...reactions, emoji] }
+    }) }))
+    setReactionPickerFor(null)
   }
   function jumpToChannel(workspaceId: string, channel: string) {
     setActiveWorkspaceId(workspaceId); setActiveChannel(channel); setQuickSwitcherOpen(false); setQuickSwitcherQuery(''); setEditingMessageId(null); setDraft('')
@@ -350,11 +360,14 @@ function App() {
               <div className="message-meta"><b>{message.user}</b><time>{message.time}</time>
                 <div className="message-actions">
                   <button title={t('copy')} onClick={() => void copyMessage(message)}><Copy size={13}/></button>
+                  <button title={t('addReaction')} onClick={() => setReactionPickerFor(reactionPickerFor === message.id ? null : message.id)}><Smile size={13}/></button>
                   <button title={currentPins.includes(message.id) ? t('unpin') : t('pin')} onClick={() => togglePin(message)}><Pin size={13}/></button>
                   {message.local && <><button title={t('edit')} onClick={() => editMessage(message)}><Pencil size={13}/></button><button title={t('delete')} onClick={() => deleteMessage(message.id)}><Trash2 size={13}/></button></>}
                 </div>
               </div>
               <p>{message.text}</p>
+              {(message.reactions?.length ?? 0) > 0 && <div className="message-reactions">{message.reactions?.map(emoji => <button key={emoji} onClick={() => toggleReaction(message.id, emoji)}>{emoji}</button>)}</div>}
+              {reactionPickerFor === message.id && <div className="emoji-picker reaction-picker">{emojiChoices.map(emoji => <button type="button" key={emoji} onClick={() => toggleReaction(message.id, emoji)}>{emoji}</button>)}</div>}
             </div>
           </article>)}
           {visibleMessages.length === 0 && <div className="empty-channel"><MessageSquare size={25}/><b>{messageSearch.trim() ? t('noSearchResults') : t('noMessages')}</b><span>{messageSearch.trim() ? t('searchMessages') : `${t('startConversation')} #${activeChannel}.`}</span></div>}
