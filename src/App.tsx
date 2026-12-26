@@ -212,7 +212,7 @@ function App() {
     toast(alreadyPinned ? 'Message unpinned' : 'Message pinned in this browser')
   }
   function jumpToChannel(workspaceId: string, channel: string) {
-    setActiveWorkspaceId(workspaceId); setActiveChannel(channel); setQuickSwitcherOpen(false); setQuickSwitcherQuery('')
+    setActiveWorkspaceId(workspaceId); setActiveChannel(channel); setQuickSwitcherOpen(false); setQuickSwitcherQuery(''); setEditingMessageId(null); setDraft('')
   }
   function createChannel() {
     if (!activeWorkspace) return
@@ -266,6 +266,7 @@ function App() {
     if (!activeWorkspace) return
     const key = `${activeWorkspace.id}:${activeChannel}`
     setMessages(old => ({ ...old, [key]: (old[key] ?? []).filter(m => m.id !== messageId) }))
+    setPinnedMessages(old => ({ ...old, [key]: (old[key] ?? []).filter(id => id !== messageId) }))
   }
   function updateProfile<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
     setProfile(old => ({ ...old, [key]: value }))
@@ -386,8 +387,8 @@ function App() {
     <div className="voice-dock">
       <div className="voice-state"><span className="live-dot"/> {t('voiceNotConnected')}</div>
       <div className="voice-controls">
-        <button className={muted ? 'dock-btn active' : 'dock-btn'} onClick={() => { setMuted(v => !v); toast(muted ? 'Microphone visual mute turned off.' : 'Microphone visual mute turned on. No voice connection is active.') }} title="Toggle microphone preview">{muted ? <MicOff size={17}/> : <Mic size={17}/>}</button>
-        <button className={deafened ? 'dock-btn active' : 'dock-btn'} onClick={() => { setDeafened(v => !v); toast(deafened ? 'Audio preview turned on.' : 'Audio preview muted. No voice connection is active.') }} title="Toggle audio preview"><Headphones size={17}/></button>
+        <button className={muted ? 'dock-btn active' : 'dock-btn'} onClick={() => { setMuted(v => !v); toast(muted ? 'Microphone visual mute turned off.' : 'Microphone visual mute turned on. No voice connection is active.') }} title={t('microphonePreview')}>{muted ? <MicOff size={17}/> : <Mic size={17}/>}</button>
+        <button className={deafened ? 'dock-btn active' : 'dock-btn'} onClick={() => { setDeafened(v => !v); toast(deafened ? 'Audio preview turned on.' : 'Audio preview muted. No voice connection is active.') }} title={t('audioPreview')}><Headphones size={17}/></button>
         <button className="dock-btn" onClick={() => toast('You are not connected to a voice room.')} title="Disconnect"><X size={17}/></button>
       </div>
     </div>
@@ -406,7 +407,7 @@ function App() {
         <div className="settings-content">
           <div className="settings-header"><div><span className="settings-kicker">{t('settings')}</span><h2>{settingsTab === 'profile' ? t('myProfile') : settingsTab === 'appearance' ? t('appearance') : settingsTab === 'language' ? t('languageRegion') : settingsTab === 'notifications' ? t('notifications') : t('privacyActivity')}</h2></div><button className="modal-close" onClick={() => setModal(null)} title="Close settings"><X size={19}/></button></div>
           {settingsTab === 'profile' && <div className="settings-section">
-            <div className="profile-preview"><div className="profile-big-avatar" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}</div><div><b>{profile.name || 'You'}</b><span>{profile.status} · {t('savedOnDevice')}</span></div></div>
+            <div className="profile-preview"><div className="profile-big-avatar" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}</div><div><b>{profile.name || 'You'}</b><span>{profile.status === 'Online' ? t('statusOnline') : profile.status === 'Away' ? t('statusAway') : profile.status === 'Do not disturb' ? t('statusDnd') : t('statusInvisible')} · {t('savedOnDevice')}</span></div></div>
             <label className="field-label">{t('displayName')}<input maxLength={24} value={profile.name} onChange={e => updateProfile('name', e.target.value)} placeholder="Your name"/></label>
             <label className="field-label">{t('customStatus')}<input maxLength={50} value={profile.customStatus} onChange={e => updateProfile('customStatus', e.target.value)} placeholder="What are you up to?"/></label>
             <label className="field-label">{t('status')}<select value={profile.status} onChange={e => updateProfile('status', e.target.value)}><option value="Online">{t('statusOnline')}</option><option value="Away">{t('statusAway')}</option><option value="Do not disturb">{t('statusDnd')}</option><option value="Invisible">{t('statusInvisible')}</option></select></label>
