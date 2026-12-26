@@ -207,3 +207,20 @@
   .editing-banner { margin-left:12px; margin-right:12px; }
   .message-actions { opacity:1; }
 }
+
+
+.message-body { position:relative; flex:1; }
+.message-reactions { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+.message-reactions button { min-width:29px; height:25px; padding:0 7px; border:1px solid #49445c; border-radius:7px; background:#302c3c; color:#e7e1ff; font-size:12px; cursor:pointer; }
+.message-reactions button:hover { border-color:var(--accent); background:var(--accent-soft); }
+.reaction-picker { left:0; right:auto; bottom:34px; }
+.app-shell.theme-light .pinned-panel { background:#f0eef9; border-color:#d6d1e8; }
+.app-shell.theme-light .pinned-panel-title { color:#4b426f; }
+.app-shell.theme-light .pinned-item { color:#343044; border-color:#ddd8ed; }
+.app-shell.theme-light .pinned-item span { color:#646174; }
+.app-shell.theme-light .quick-switcher,.app-shell.theme-light .shortcuts-dialog { background:#f7f8fb; color:#262a34; border-color:#d9deea; }
+.app-shell.theme-light .quick-switcher-input { background:#fff; border-color:#dce0e9; }
+.app-shell.theme-light .quick-switcher-input input { color:#252a35; }
+.app-shell.theme-light .quick-switcher-results>button { color:#333846; }
+.app-shell.theme-light .quick-switcher-results>button:hover { background:#e9e9f4; }
+.app-shell.theme-light .shortcut-row { color:#333846; border-color:#dfe3eb; }
