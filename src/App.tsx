@@ -120,9 +120,21 @@ function App() {
   const [serverTopicDraft, setServerTopicDraft] = useState('')
   const [newServerDraft, setNewServerDraft] = useState('')
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [messageSearch, setMessageSearch] = useState('')
+  const [editingMessageId, setEditingMessageId] = useState<number | null>(null)
+  const [pinnedMessages, setPinnedMessages] = useStoredState<Record<string, number[]>>('drocsid-x-pins-v1', {})
+  const [showPinned, setShowPinned] = useState(false)
+  const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false)
+  const [quickSwitcherQuery, setQuickSwitcherQuery] = useState('')
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
   const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId) ?? workspaces[0]
-  const currentMessages = activeWorkspace ? (messages[`${activeWorkspace.id}:${activeChannel}`] ?? []) : []
+  const messageKey = activeWorkspace ? `${activeWorkspace.id}:${activeChannel}` : ''
+  const currentMessages = activeWorkspace ? (messages[messageKey] ?? []) : []
+  const visibleMessages = useMemo(() => currentMessages.filter(m => !messageSearch.trim() || `${m.user} ${m.text}`.toLowerCase().includes(messageSearch.toLowerCase())), [currentMessages, messageSearch])
+  const currentPins = activeWorkspace ? (pinnedMessages[messageKey] ?? []) : []
+  const pinnedItems = currentMessages.filter(m => currentPins.includes(m.id))
+  const t = (key: keyof typeof translations.en) => translations[preferences.language][key]
   const people = useMemo(() => [
     { name: profile.name || 'You', status: profile.status, color: profile.color },
     { name: 'Mika', status: 'Online', color: '#8b7cf6' },
@@ -138,6 +150,25 @@ function App() {
     }
   }, [activeWorkspace, activeChannel])
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault(); setQuickSwitcherOpen(true); setQuickSwitcherQuery('')
+      }
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'm') {
+        event.preventDefault(); updatePreferences('showMembers', !showMembers)
+      }
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === '?') {
+        event.preventDefault(); setShortcutsOpen(true)
+      }
+      if (event.key === 'Escape') {
+        setModal(null); setQuickSwitcherOpen(false); setShortcutsOpen(false); setShowEmojiPicker(false); setShowPinned(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showMembers, preferences.showMembers])
+
   function toast(text: string) {
     setNotice(text)
     window.setTimeout(() => setNotice(''), 2800)
@@ -150,12 +181,38 @@ function App() {
     const text = draft.trim()
     if (!text || !activeWorkspace) return
     const key = `${activeWorkspace.id}:${activeChannel}`
+    if (editingMessageId !== null) {
+      setMessages(old => ({ ...old, [key]: (old[key] ?? []).map(m => m.id === editingMessageId ? { ...m, text } : m) }))
+      setEditingMessageId(null)
+      setDraft('')
+      toast('Message updated')
+      return
+    }
+    const now = new Date()
     const next: Message = {
       id: Date.now(), user: profile.name || 'You', initials: (profile.name || 'You').slice(0, 2).toUpperCase(),
-      color: profile.color, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text, local: true,
+      color: profile.color, time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: preferences.timeFormat === '12h' }), text, local: true,
     }
     setMessages(old => ({ ...old, [key]: [...(old[key] ?? []), next] }))
     setDraft('')
+  }
+  function editMessage(message: Message) {
+    setDraft(message.text)
+    setEditingMessageId(message.id)
+    toast('Editing your message')
+  }
+  async function copyMessage(message: Message) {
+    try { await navigator.clipboard.writeText(message.text); toast('Message copied') }
+    catch { toast('Clipboard access is unavailable in this browser') }
+  }
+  function togglePin(message: Message) {
+    const key = messageKey
+    const alreadyPinned = (pinnedMessages[key] ?? []).includes(message.id)
+    setPinnedMessages(old => ({ ...old, [key]: alreadyPinned ? (old[key] ?? []).filter(id => id !== message.id) : [...(old[key] ?? []), message.id] }))
+    toast(alreadyPinned ? 'Message unpinned' : 'Message pinned in this browser')
+  }
+  function jumpToChannel(workspaceId: string, channel: string) {
+    setActiveWorkspaceId(workspaceId); setActiveChannel(channel); setQuickSwitcherOpen(false); setQuickSwitcherQuery('')
   }
   function createChannel() {
     if (!activeWorkspace) return
