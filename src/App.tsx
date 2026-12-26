@@ -32,14 +32,14 @@ const defaultProfile: UserProfile = { name: 'You', status: 'Online', customStatu
 const defaultPreferences: Preferences = {
   theme: 'midnight', accent: '#7667dc', compact: false, showMembers: true,
   desktopNotifications: false, soundEffects: false, showActivity: true, reduceMotion: false,
-  language: 'en', timeFormat: '24h',
+  language: 'ru', timeFormat: '24h',
 }
 const accentChoices = ['#7667dc', '#398bd8', '#1ca68a', '#d17b45', '#d45b88', '#8b9b45']
 const emojiChoices = ['😀', '😂', '🥹', '😍', '🔥', '❤️', '👍', '👀', '🎮', '✨', '💀', '🚀']
 
 const translations = {
   en: {
-    userSettings:'USER SETTINGS', myProfile:'My profile', appearance:'Appearance', languageRegion:'Language & region', notifications:'Notifications', privacyActivity:'Privacy & activity', preview:'PREVIEW', settings:'SETTINGS', profile:'Profile',
+    userSettings:'USER SETTINGS', myProfile:'My profile', appearance:'Appearance', languageRegion:'Language & region', notifications:'Notifications', privacyActivity:'Privacy & activity', preview:'PREVIEW', settings:'SETTINGS', profile:'Profile', statusOnline:'Online', statusAway:'Away', statusDnd:'Do not disturb', statusInvisible:'Invisible', noSearchResults:'No messages match your search.',
     displayName:'DISPLAY NAME', customStatus:'CUSTOM STATUS', status:'STATUS', avatarColor:'AVATAR COLOR', localProfileHelp:'These profile details are local to this browser. Other users cannot see them yet.', savedOnDevice:'saved on this device',
     theme:'Theme', themeHelp:'Choose how Drocsid X looks on this device.', midnight:'Midnight', oled:'OLED black', light:'Light', accentColor:'Accent color', accentHelp:'Change the highlight color across the interface.', compactLayout:'Compact layout', compactHelp:'Reduce spacing between channels and messages.', reduceMotion:'Reduce motion', reduceMotionHelp:'Turn off most interface animations.',
     notificationOptions:'Choose how this browser should behave.', desktopNotifications:'Desktop notifications', desktopNotificationsHelp:'Allow browser notifications when the site is open.', soundEffects:'Sound effects', soundEffectsHelp:'Notification sounds will be used when messaging is connected.', notificationHelp:'Real conversation alerts require connected accounts and a messaging server. This preview does not receive messages from other people.',
@@ -54,7 +54,7 @@ const translations = {
     welcome:'Welcome to', channelBeginning:'This is the beginning of the', attachmentsHelp:'File uploads need connected storage and accounts.', microphonePreview:'Microphone preview mute', audioPreview:'Audio preview mute', findChannelOrServer:'Search servers and channels',
   },
   ru: {
-    userSettings:'НАСТРОЙКИ ПОЛЬЗОВАТЕЛЯ', myProfile:'Мой профиль', appearance:'Внешний вид', languageRegion:'Язык и регион', notifications:'Уведомления', privacyActivity:'Приватность и активность', preview:'ПРЕДПРОСМОТР', settings:'НАСТРОЙКИ', profile:'Профиль',
+    userSettings:'НАСТРОЙКИ ПОЛЬЗОВАТЕЛЯ', myProfile:'Мой профиль', appearance:'Внешний вид', languageRegion:'Язык и регион', notifications:'Уведомления', privacyActivity:'Приватность и активность', preview:'ПРЕДПРОСМОТР', settings:'НАСТРОЙКИ', profile:'Профиль', statusOnline:'В сети', statusAway:'Неактивен', statusDnd:'Не беспокоить', statusInvisible:'Невидимый', noSearchResults:'Ничего не найдено по этому запросу.',
     displayName:'ОТОБРАЖАЕМОЕ ИМЯ', customStatus:'ПОЛЬЗОВАТЕЛЬСКИЙ СТАТУС', status:'СТАТУС', avatarColor:'ЦВЕТ АВАТАРА', localProfileHelp:'Эти данные профиля сохранены только в этом браузере. Другие пользователи их пока не видят.', savedOnDevice:'сохранено на этом устройстве',
     theme:'Тема', themeHelp:'Выберите оформление Drocsid X на этом устройстве.', midnight:'Тёмная', oled:'Чёрная OLED', light:'Светлая', accentColor:'Акцентный цвет', accentHelp:'Изменить цвет выделения элементов интерфейса.', compactLayout:'Компактный интерфейс', compactHelp:'Уменьшить расстояние между каналами и сообщениями.', reduceMotion:'Уменьшить анимацию', reduceMotionHelp:'Отключить большую часть анимаций интерфейса.',
     notificationOptions:'Настройте поведение уведомлений в этом браузере.', desktopNotifications:'Уведомления браузера', desktopNotificationsHelp:'Разрешить уведомления, когда сайт открыт.', soundEffects:'Звуковые эффекты', soundEffectsHelp:'Звуки уведомлений будут использоваться после подключения чата.', notificationHelp:'Уведомления о настоящих разговорах требуют аккаунтов и сервера сообщений. Эта демоверсия не получает сообщения от других людей.',
@@ -69,7 +69,7 @@ const translations = {
     welcome:'Добро пожаловать в', channelBeginning:'Это начало канала', attachmentsHelp:'Загрузка файлов появится после подключения хранилища и аккаунтов.', microphonePreview:'Отключить микрофон (предпросмотр)', audioPreview:'Отключить звук (предпросмотр)', findChannelOrServer:'Поиск серверов и каналов',
   },
   lt: {
-    userSettings:'NAUDOTOJO NUSTATYMAI', myProfile:'Mano profilis', appearance:'Išvaizda', languageRegion:'Kalba ir regionas', notifications:'Pranešimai', privacyActivity:'Privatumas ir veikla', preview:'PERŽIŪRA', settings:'NUSTATYMAI', profile:'Profilis',
+    userSettings:'NAUDOTOJO NUSTATYMAI', myProfile:'Mano profilis', appearance:'Išvaizda', languageRegion:'Kalba ir regionas', notifications:'Pranešimai', privacyActivity:'Privatumas ir veikla', preview:'PERŽIŪRA', settings:'NUSTATYMAI', profile:'Profilis', statusOnline:'Prisijungęs', statusAway:'Atsitraukęs', statusDnd:'Netrukdyti', statusInvisible:'Nematomas', noSearchResults:'Pagal šią paiešką žinučių nėra.',
     displayName:'RODOMAS VARDAS', customStatus:'TINKINTA BŪSENA', status:'BŪSENA', avatarColor:'AVATARO SPALVA', localProfileHelp:'Šis profilio aprašas saugomas tik šioje naršyklėje. Kiti naudotojai jo dar nemato.', savedOnDevice:'išsaugota šiame įrenginyje',
     theme:'Tema', themeHelp:'Pasirinkite Drocsid X išvaizdą šiame įrenginyje.', midnight:'Tamsi', oled:'OLED juoda', light:'Šviesi', accentColor:'Akcento spalva', accentHelp:'Pakeiskite sąsajos paryškinimo spalvą.', compactLayout:'Kompaktiškas išdėstymas', compactHelp:'Sumažinkite tarpus tarp kanalų ir žinučių.', reduceMotion:'Mažiau animacijos', reduceMotionHelp:'Išjunkite daugumą sąsajos animacijų.',
     notificationOptions:'Pasirinkite, kaip ši naršyklė turėtų veikti.', desktopNotifications:'Naršyklės pranešimai', desktopNotificationsHelp:'Leisti pranešimus, kai svetainė atidaryta.', soundEffects:'Garso efektai', soundEffectsHelp:'Pranešimų garsai bus naudojami prijungus susirašinėjimą.', notificationHelp:'Tikriems pokalbių pranešimams reikia paskyrų ir pranešimų serverio. Ši peržiūra negauna kitų žmonių žinučių.',
@@ -288,7 +288,7 @@ function App() {
         title={workspace.name}
         onClick={() => { setActiveWorkspaceId(workspace.id); setActiveChannel(workspace.channels[0] ?? 'general') }}
       >{workspace.name.slice(0, 1).toUpperCase()}</button>)}
-      <button className="add-server" title="Create a server" onClick={() => setModal('create-server')}><Plus size={21}/></button>
+      <button className="add-server" title={t('newServer')} onClick={() => setModal('create-server')}><Plus size={21}/></button>
       {preferences.showActivity && <div className="rail-bottom"><button className="icon-button" title="Activity and privacy" onClick={() => openSettings('privacy')}><Activity size={19}/></button></div>}
     </aside>
 
@@ -326,19 +326,19 @@ function App() {
       <header className="topbar">
         <div className="channel-heading"><Hash size={20}/><b>{activeChannel}</b><span className="topbar-separator"/><span className="channel-topic">{activeWorkspace?.topic}</span></div>
         <div className="top-actions">
-          <button className="icon-button" title="Notification settings" onClick={() => openSettings('notifications')}><Bell size={19}/></button>
+          <button className="icon-button" title={t('notifications')} onClick={() => openSettings('notifications')}><Bell size={19}/></button>
           <button className="icon-button" title={t('showMemberList')} onClick={() => updatePreferences('showMembers', !showMembers)}><Inbox size={19}/></button>
           <button className="icon-button" title={t('quickSwitcher')} onClick={() => { setQuickSwitcherOpen(true); setQuickSwitcherQuery('') }}><Search size={19}/></button>
           <button className="icon-button" title={t('pinnedMessages')} onClick={() => setShowPinned(v => !v)}><Pin size={18}/></button>
           <div className="search-box message-search-box"><Search size={16}/><input value={messageSearch} onChange={e => setMessageSearch(e.target.value)} placeholder={t('searchMessages')} aria-label={t('searchMessages')}/></div>
-          <div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a member" aria-label="Find a member"/></div>
+          <div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('searchMembers')} aria-label={t('searchMembers')}/></div>
         </div>
       </header>
       <section className="messages-area">
         <div className="channel-intro">
           <div className="intro-hash"><Hash size={27}/></div>
-          <h1>Welcome to #{activeChannel}</h1>
-          <p>This is the beginning of the <b>#{activeChannel}</b> channel.</p>
+          <h1>{t('welcome')} #{activeChannel}</h1>
+          <p>{t('channelBeginning')} <b>#{activeChannel}</b>.</p>
           <span className="intro-line"/>
         </div>
         {showPinned && <div className="pinned-panel"><div className="pinned-panel-title"><Pin size={14}/> {t('pinnedMessages')} <button onClick={() => setShowPinned(false)}><X size={14}/></button></div>{pinnedItems.length === 0 ? <p>{t('noMessages')}</p> : pinnedItems.map(m => <button className="pinned-item" key={m.id} onClick={() => setShowPinned(false)}><b>{m.user}</b><span>{m.text}</span></button>)}</div>}
@@ -356,7 +356,7 @@ function App() {
               <p>{message.text}</p>
             </div>
           </article>)}
-          {currentMessages.length === 0 && <div className="empty-channel"><MessageSquare size={25}/><b>{t('noMessages')}</b><span>{t('startConversation')} #{activeChannel}.</span></div>}
+          {visibleMessages.length === 0 && <div className="empty-channel"><MessageSquare size={25}/><b>{messageSearch.trim() ? t('noSearchResults') : t('noMessages')}</b><span>{messageSearch.trim() ? t('searchMessages') : `${t('startConversation')} #${activeChannel}.`}</span></div>}
         </div>
       </section>
       {editingMessageId !== null && <div className="editing-banner"><span>{t('edit')} · #{activeChannel}</span><button type="button" onClick={() => { setEditingMessageId(null); setDraft('') }}>{t('cancelEdit')}</button></div>}
@@ -377,7 +377,7 @@ function App() {
       <div className="member-group">{t('online')} — {filteredPeople.filter(p => p.status === 'Online').length}</div>
       {filteredPeople.map((person, index) => <div className="member" key={`${person.name}-${index}`}>
         <div className="avatar small" style={{ background: person.color }}>{person.name.slice(0, 2).toUpperCase()}<span className={`status-dot${person.status === 'Away' ? ' away' : ''}`}/></div>
-        <span>{person.name}</span><span className="member-status">{person.status}</span>
+        <span>{person.name}</span><span className="member-status">{person.status === 'Online' ? t('statusOnline') : person.status === 'Away' ? t('statusAway') : person.status === 'Do not disturb' ? t('statusDnd') : t('statusInvisible')}</span>
       </div>)}
       {filteredPeople.length === 0 && <p className="empty-search">No members found.</p>}
       <div className="member-footer"><Wifi size={14}/> {t('demoMembers')}</div>
@@ -409,7 +409,7 @@ function App() {
             <div className="profile-preview"><div className="profile-big-avatar" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}</div><div><b>{profile.name || 'You'}</b><span>{profile.status} · {t('savedOnDevice')}</span></div></div>
             <label className="field-label">{t('displayName')}<input maxLength={24} value={profile.name} onChange={e => updateProfile('name', e.target.value)} placeholder="Your name"/></label>
             <label className="field-label">{t('customStatus')}<input maxLength={50} value={profile.customStatus} onChange={e => updateProfile('customStatus', e.target.value)} placeholder="What are you up to?"/></label>
-            <label className="field-label">{t('status')}<select value={profile.status} onChange={e => updateProfile('status', e.target.value)}><option>Online</option><option>Away</option><option>Do not disturb</option><option>Invisible</option></select></label>
+            <label className="field-label">{t('status')}<select value={profile.status} onChange={e => updateProfile('status', e.target.value)}><option value="Online">{t('statusOnline')}</option><option value="Away">{t('statusAway')}</option><option value="Do not disturb">{t('statusDnd')}</option><option value="Invisible">{t('statusInvisible')}</option></select></label>
             <div className="field-label">{t('avatarColor')}<div className="avatar-colors">{['#b27d54', '#7667dc', '#398bd8', '#1ca68a', '#d45b88', '#d17b45'].map(color => <button type="button" key={color} aria-label={`Set avatar color ${color}`} className={profile.color === color ? 'avatar-color selected' : 'avatar-color'} style={{ background: color }} onClick={() => updateProfile('color', color)} />)}</div></div>
             <p className="settings-help">{t('localProfileHelp')}</p>
           </div>}
