@@ -220,7 +220,7 @@ function App() {
         <div className="channel-heading"><Hash size={20}/><b>{activeChannel}</b><span className="topbar-separator"/><span className="channel-topic">{activeWorkspace?.topic}</span></div>
         <div className="top-actions">
           <button className="icon-button" title="Notification settings" onClick={() => openSettings('notifications')}><Bell size={19}/></button>
-          <button className="icon-button" title="Toggle members" onClick={() => setShowMembers(v => !v)}><Inbox size={19}/></button>
+          <button className="icon-button" title="Toggle members" onClick={() => updatePreferences('showMembers', !showMembers)}><Inbox size={19}/></button>
           <div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a member" aria-label="Find a member"/></div>
         </div>
       </header>
