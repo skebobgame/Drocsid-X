@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   Activity, Bell, BellRing, Check, ChevronDown, Hash, Headphones, Inbox, Mic, MicOff,
   MoreHorizontal, Palette, Plus, Search, Send, Settings, Shield, Smile, Sparkles,
-  Trash2, UserRound, Volume2, Wifi, X, MessageSquare
+  Trash2, UserRound, Volume2, Wifi, X, MessageSquare, Copy, Pin, Pencil, Languages
 } from 'lucide-react'
 
 type Message = { id: number; user: string; initials: string; color: string; time: string; text: string; local?: boolean }
@@ -11,8 +11,9 @@ type UserProfile = { name: string; status: string; customStatus: string; color: 
 type Preferences = {
   theme: 'midnight' | 'oled' | 'light'; accent: string; compact: boolean; showMembers: boolean
   desktopNotifications: boolean; soundEffects: boolean; showActivity: boolean; reduceMotion: boolean
+  language: 'en' | 'ru' | 'lt'; timeFormat: '24h' | '12h'
 }
-type SettingsTab = 'profile' | 'appearance' | 'notifications' | 'privacy'
+type SettingsTab = 'profile' | 'appearance' | 'language' | 'notifications' | 'privacy'
 
 const defaultWorkspaces: Workspace[] = [
   { id: 'drocsid-hq', name: 'Drocsid HQ', topic: 'A place for good conversations.', channels: ['welcome', 'general', 'share-your-setup', 'ideas-and-feedback'] },
@@ -31,9 +32,58 @@ const defaultProfile: UserProfile = { name: 'You', status: 'Online', customStatu
 const defaultPreferences: Preferences = {
   theme: 'midnight', accent: '#7667dc', compact: false, showMembers: true,
   desktopNotifications: false, soundEffects: false, showActivity: true, reduceMotion: false,
+  language: 'en', timeFormat: '24h',
 }
 const accentChoices = ['#7667dc', '#398bd8', '#1ca68a', '#d17b45', '#d45b88', '#8b9b45']
 const emojiChoices = ['😀', '😂', '🥹', '😍', '🔥', '❤️', '👍', '👀', '🎮', '✨', '💀', '🚀']
+
+const translations = {
+  en: {
+    userSettings:'USER SETTINGS', myProfile:'My profile', appearance:'Appearance', languageRegion:'Language & region', notifications:'Notifications', privacyActivity:'Privacy & activity', preview:'PREVIEW', settings:'SETTINGS', profile:'Profile',
+    displayName:'DISPLAY NAME', customStatus:'CUSTOM STATUS', status:'STATUS', avatarColor:'AVATAR COLOR', localProfileHelp:'These profile details are local to this browser. Other users cannot see them yet.', savedOnDevice:'saved on this device',
+    theme:'Theme', themeHelp:'Choose how Drocsid X looks on this device.', midnight:'Midnight', oled:'OLED black', light:'Light', accentColor:'Accent color', accentHelp:'Change the highlight color across the interface.', compactLayout:'Compact layout', compactHelp:'Reduce spacing between channels and messages.', reduceMotion:'Reduce motion', reduceMotionHelp:'Turn off most interface animations.',
+    notificationOptions:'Choose how this browser should behave.', desktopNotifications:'Desktop notifications', desktopNotificationsHelp:'Allow browser notifications when the site is open.', soundEffects:'Sound effects', soundEffectsHelp:'Notification sounds will be used when messaging is connected.', notificationHelp:'Real conversation alerts require connected accounts and a messaging server. This preview does not receive messages from other people.',
+    privacyControls:'Privacy controls', privacyHelp:'Control what is shown in this local preview.', showMemberList:'Show member list', showMemberListHelp:'Display the member column beside the chat.', showActivityButton:'Show activity button', showActivityHelp:'Keep the activity shortcut in the server rail.', noAccount:'No account is connected', noAccountDetails:'Your profile, preferences, servers and messages are stored only in this browser. Clearing site data removes them.',
+    autoSave:'Changes save automatically on this device.', done:'Done', textChannels:'TEXT CHANNELS', voiceRooms:'VOICE ROOMS', voicePreview:'Voice preview · not connected', members:'MEMBERS', online:'ONLINE', demoMembers:'Demo members · local preview', localPreviewNote:'Local preview · messages and settings are saved in this browser',
+    noMessages:'No messages yet', startConversation:'Start the conversation in', searchMembers:'Find a member', searchMessages:'Search messages', newServer:'Create a server', serverSettings:'Server settings', newChannel:'Create a text channel',
+    channelName:'CHANNEL NAME', newWorkspace:'Create a server', serverName:'SERVER NAME', serverDescription:'SERVER DESCRIPTION', cancel:'Cancel', create:'Create', deleteServer:'Delete server', saveChanges:'Save changes',
+    languageLabel:'INTERFACE LANGUAGE', languageHelp:'Choose the language used by menus, settings and interface labels.', interfaceLanguage:'Interface language', timeFormat:'Time format', twentyFour:'24-hour clock', twelve:'12-hour clock',
+    pinnedMessages:'Pinned messages', pin:'Pin', unpin:'Unpin', edit:'Edit', copy:'Copy', delete:'Delete', saveEdit:'Save edit', cancelEdit:'Cancel edit', quickSwitcher:'Quick switcher', shortcuts:'Keyboard shortcuts', shortcutsHelp:'Use these shortcuts anywhere in Drocsid X.', voiceNotConnected:'Not connected to voice',
+    createChannelHelp:'Use letters, numbers, hyphens or underscores. The channel is saved in this browser.', createServerHelp:'Creates a local workspace with #general and #off-topic. It will not be visible to other people until accounts and a server are connected.',
+    serverLocalHelp:'Server changes apply only to this browser. A shared server needs a backend.', yourSpace:'YOUR SPACE', workspace:'WORKSPACE', newWorkspaceKicker:'NEW WORKSPACE', newChannelKicker:'NEW CHANNEL',
+    welcome:'Welcome to', channelBeginning:'This is the beginning of the', attachmentsHelp:'File uploads need connected storage and accounts.', microphonePreview:'Microphone preview mute', audioPreview:'Audio preview mute', findChannelOrServer:'Search servers and channels',
+  },
+  ru: {
+    userSettings:'НАСТРОЙКИ ПОЛЬЗОВАТЕЛЯ', myProfile:'Мой профиль', appearance:'Внешний вид', languageRegion:'Язык и регион', notifications:'Уведомления', privacyActivity:'Приватность и активность', preview:'ПРЕДПРОСМОТР', settings:'НАСТРОЙКИ', profile:'Профиль',
+    displayName:'ОТОБРАЖАЕМОЕ ИМЯ', customStatus:'ПОЛЬЗОВАТЕЛЬСКИЙ СТАТУС', status:'СТАТУС', avatarColor:'ЦВЕТ АВАТАРА', localProfileHelp:'Эти данные профиля сохранены только в этом браузере. Другие пользователи их пока не видят.', savedOnDevice:'сохранено на этом устройстве',
+    theme:'Тема', themeHelp:'Выберите оформление Drocsid X на этом устройстве.', midnight:'Тёмная', oled:'Чёрная OLED', light:'Светлая', accentColor:'Акцентный цвет', accentHelp:'Изменить цвет выделения элементов интерфейса.', compactLayout:'Компактный интерфейс', compactHelp:'Уменьшить расстояние между каналами и сообщениями.', reduceMotion:'Уменьшить анимацию', reduceMotionHelp:'Отключить большую часть анимаций интерфейса.',
+    notificationOptions:'Настройте поведение уведомлений в этом браузере.', desktopNotifications:'Уведомления браузера', desktopNotificationsHelp:'Разрешить уведомления, когда сайт открыт.', soundEffects:'Звуковые эффекты', soundEffectsHelp:'Звуки уведомлений будут использоваться после подключения чата.', notificationHelp:'Уведомления о настоящих разговорах требуют аккаунтов и сервера сообщений. Эта демоверсия не получает сообщения от других людей.',
+    privacyControls:'Настройки приватности', privacyHelp:'Управление элементами, которые видны в локальной демоверсии.', showMemberList:'Показывать список участников', showMemberListHelp:'Отображать колонку участников рядом с чатом.', showActivityButton:'Показывать кнопку активности', showActivityHelp:'Оставить кнопку активности на панели серверов.', noAccount:'Аккаунт не подключён', noAccountDetails:'Профиль, настройки, серверы и сообщения хранятся только в этом браузере. Очистка данных сайта удалит их.',
+    autoSave:'Изменения автоматически сохраняются на этом устройстве.', done:'Готово', textChannels:'ТЕКСТОВЫЕ КАНАЛЫ', voiceRooms:'ГОЛОСОВЫЕ КАНАЛЫ', voicePreview:'Голосовой просмотр · не подключено', members:'УЧАСТНИКИ', online:'В СЕТИ', demoMembers:'Демо-участники · локальный режим', localPreviewNote:'Локальный режим · сообщения и настройки сохраняются в этом браузере',
+    noMessages:'Сообщений пока нет', startConversation:'Начни общение в канале', searchMembers:'Найти участника', searchMessages:'Поиск сообщений', newServer:'Создать сервер', serverSettings:'Настройки сервера', newChannel:'Создать текстовый канал',
+    channelName:'НАЗВАНИЕ КАНАЛА', newWorkspace:'Создать сервер', serverName:'НАЗВАНИЕ СЕРВЕРА', serverDescription:'ОПИСАНИЕ СЕРВЕРА', cancel:'Отмена', create:'Создать', deleteServer:'Удалить сервер', saveChanges:'Сохранить',
+    languageLabel:'ЯЗЫК ИНТЕРФЕЙСА', languageHelp:'Выберите язык меню, настроек и элементов интерфейса.', interfaceLanguage:'Язык интерфейса', timeFormat:'Формат времени', twentyFour:'24-часовой формат', twelve:'12-часовой формат',
+    pinnedMessages:'Закреплённые сообщения', pin:'Закрепить', unpin:'Открепить', edit:'Изменить', copy:'Копировать', delete:'Удалить', saveEdit:'Сохранить изменения', cancelEdit:'Отменить редактирование', quickSwitcher:'Быстрое переключение', shortcuts:'Горячие клавиши', shortcutsHelp:'Эти сочетания работают в любой части Drocsid X.', voiceNotConnected:'Не подключено к голосовому чату',
+    createChannelHelp:'Используй буквы, цифры, дефисы или подчёркивания. Канал сохранится в этом браузере.', createServerHelp:'Создаётся локальный сервер с каналами #general и #off-topic. Другие люди его не увидят без аккаунтов и сервера.',
+    serverLocalHelp:'Изменения сервера доступны только в этом браузере. Для общего сервера нужен backend.', yourSpace:'ТВОЁ ПРОСТРАНСТВО', workspace:'СЕРВЕР', newWorkspaceKicker:'НОВЫЙ СЕРВЕР', newChannelKicker:'НОВЫЙ КАНАЛ',
+    welcome:'Добро пожаловать в', channelBeginning:'Это начало канала', attachmentsHelp:'Загрузка файлов появится после подключения хранилища и аккаунтов.', microphonePreview:'Отключить микрофон (предпросмотр)', audioPreview:'Отключить звук (предпросмотр)', findChannelOrServer:'Поиск серверов и каналов',
+  },
+  lt: {
+    userSettings:'NAUDOTOJO NUSTATYMAI', myProfile:'Mano profilis', appearance:'Išvaizda', languageRegion:'Kalba ir regionas', notifications:'Pranešimai', privacyActivity:'Privatumas ir veikla', preview:'PERŽIŪRA', settings:'NUSTATYMAI', profile:'Profilis',
+    displayName:'RODOMAS VARDAS', customStatus:'TINKINTA BŪSENA', status:'BŪSENA', avatarColor:'AVATARO SPALVA', localProfileHelp:'Šis profilio aprašas saugomas tik šioje naršyklėje. Kiti naudotojai jo dar nemato.', savedOnDevice:'išsaugota šiame įrenginyje',
+    theme:'Tema', themeHelp:'Pasirinkite Drocsid X išvaizdą šiame įrenginyje.', midnight:'Tamsi', oled:'OLED juoda', light:'Šviesi', accentColor:'Akcento spalva', accentHelp:'Pakeiskite sąsajos paryškinimo spalvą.', compactLayout:'Kompaktiškas išdėstymas', compactHelp:'Sumažinkite tarpus tarp kanalų ir žinučių.', reduceMotion:'Mažiau animacijos', reduceMotionHelp:'Išjunkite daugumą sąsajos animacijų.',
+    notificationOptions:'Pasirinkite, kaip ši naršyklė turėtų veikti.', desktopNotifications:'Naršyklės pranešimai', desktopNotificationsHelp:'Leisti pranešimus, kai svetainė atidaryta.', soundEffects:'Garso efektai', soundEffectsHelp:'Pranešimų garsai bus naudojami prijungus susirašinėjimą.', notificationHelp:'Tikriems pokalbių pranešimams reikia paskyrų ir pranešimų serverio. Ši peržiūra negauna kitų žmonių žinučių.',
+    privacyControls:'Privatumo valdikliai', privacyHelp:'Pasirinkite, kas rodoma šioje vietinėje peržiūroje.', showMemberList:'Rodyti narių sąrašą', showMemberListHelp:'Rodyti narių stulpelį šalia pokalbio.', showActivityButton:'Rodyti veiklos mygtuką', showActivityHelp:'Palikti veiklos nuorodą serverių juostoje.', noAccount:'Paskyra neprijungta', noAccountDetails:'Profilis, nuostatos, serveriai ir žinutės saugomi tik šioje naršyklėje. Išvalius svetainės duomenis jie bus pašalinti.',
+    autoSave:'Pakeitimai automatiškai išsaugomi šiame įrenginyje.', done:'Atlikta', textChannels:'TEKSTO KANALAI', voiceRooms:'BALSO KANALAI', voicePreview:'Balso peržiūra · neprijungta', members:'NARIAI', online:'PRISIJUNGĘ', demoMembers:'Demo nariai · vietinė peržiūra', localPreviewNote:'Vietinė peržiūra · žinutės ir nustatymai saugomi šioje naršyklėje',
+    noMessages:'Žinučių dar nėra', startConversation:'Pradėkite pokalbį kanale', searchMembers:'Rasti narį', searchMessages:'Ieškoti žinučių', newServer:'Sukurti serverį', serverSettings:'Serverio nustatymai', newChannel:'Sukurti teksto kanalą',
+    channelName:'KANALO PAVADINIMAS', newWorkspace:'Sukurti serverį', serverName:'SERVERIO PAVADINIMAS', serverDescription:'SERVERIO APRAŠYMAS', cancel:'Atšaukti', create:'Sukurti', deleteServer:'Ištrinti serverį', saveChanges:'Išsaugoti',
+    languageLabel:'SĄSAJOS KALBA', languageHelp:'Pasirinkite meniu, nustatymų ir sąsajos elementų kalbą.', interfaceLanguage:'Sąsajos kalba', timeFormat:'Laiko formatas', twentyFour:'24 valandų formatas', twelve:'12 valandų formatas',
+    pinnedMessages:'Prisegtos žinutės', pin:'Prisegti', unpin:'Atsegti', edit:'Redaguoti', copy:'Kopijuoti', delete:'Ištrinti', saveEdit:'Išsaugoti pakeitimą', cancelEdit:'Atšaukti redagavimą', quickSwitcher:'Greitas perjungimas', shortcuts:'Spartieji klavišai', shortcutsHelp:'Šie klavišai veikia visoje Drocsid X sąsajoje.', voiceNotConnected:'Neprisijungta prie balso pokalbio',
+    createChannelHelp:'Naudokite raides, skaičius, brūkšnelius arba pabraukimus. Kanalas bus išsaugotas šioje naršyklėje.', createServerHelp:'Sukuriama vietinė darbo sritis su #general ir #off-topic. Kiti žmonės jos nematys, kol nebus prijungtos paskyros ir serveris.',
+    serverLocalHelp:'Serverio pakeitimai taikomi tik šiai naršyklei. Bendram serveriui reikia backend.', yourSpace:'JŪSŲ ERDVĖ', workspace:'SERVERIS', newWorkspaceKicker:'NAUJAS SERVERIS', newChannelKicker:'NAUJAS KANALAS',
+    welcome:'Sveiki atvykę į', channelBeginning:'Tai kanalo pradžia', attachmentsHelp:'Failų įkėlimui reikės prijungtos saugyklos ir paskyrų.', microphonePreview:'Nutildyti mikrofoną (peržiūra)', audioPreview:'Nutildyti garsą (peržiūra)', findChannelOrServer:'Ieškoti serverių ir kanalų',
+  },
+} as const
 
 function useStoredState<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(() => {
