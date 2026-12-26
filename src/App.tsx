@@ -1,65 +1,362 @@
-import { useMemo, useState } from 'react'
-import { Activity, Bell, Hash, Headphones, Inbox, Mic, MicOff, MoreHorizontal, Plus, Search, Send, Settings, Smile, Sparkles, Volume2, Wifi, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Activity, Bell, BellRing, Check, ChevronDown, Hash, Headphones, Inbox, Mic, MicOff,
+  MoreHorizontal, Palette, Plus, Search, Send, Settings, Shield, Smile, Sparkles,
+  Trash2, UserRound, Volume2, Wifi, X, MessageSquare
+} from 'lucide-react'
 
-type Message = { id: number; user: string; initials: string; color: string; time: string; text: string; }
-type Channel = { name: string; unread?: boolean }
-const initialMessages: Message[] = [
-  { id: 1, user: 'Mika', initials: 'MK', color: '#8b7cf6', time: '10:24', text: 'Welcome to the first look at Drocsid X 👋' },
-  { id: 2, user: 'alex.exe', initials: 'AX', color: '#45b6a5', time: '10:26', text: 'The layout is clean. What should we build first?' },
-  { id: 3, user: 'Mika', initials: 'MK', color: '#8b7cf6', time: '10:28', text: 'Text chat today, voice rooms next. One step at a time.' },
+type Message = { id: number; user: string; initials: string; color: string; time: string; text: string }
+type Workspace = { id: string; name: string; topic: string; channels: string[] }
+type UserProfile = { name: string; status: string; customStatus: string; color: string }
+type Preferences = {
+  theme: 'midnight' | 'oled' | 'light'; accent: string; compact: boolean; showMembers: boolean
+  desktopNotifications: boolean; soundEffects: boolean; showActivity: boolean; reduceMotion: boolean
+}
+type SettingsTab = 'profile' | 'appearance' | 'notifications' | 'privacy'
+
+const defaultWorkspaces: Workspace[] = [
+  { id: 'drocsid-hq', name: 'Drocsid HQ', topic: 'A place for good conversations.', channels: ['welcome', 'general', 'share-your-setup', 'ideas-and-feedback'] },
 ]
-const channels: Channel[] = [{ name: 'welcome' }, { name: 'general', unread: true }, { name: 'share-your-setup' }, { name: 'ideas-and-feedback' }]
-const people = [{ name: 'Mika', status: 'Online', color: '#8b7cf6' }, { name: 'alex.exe', status: 'Online', color: '#45b6a5' }, { name: 'nora', status: 'Away', color: '#e5a65b' }, { name: 'Jules', status: 'Do not disturb', color: '#d47ba5' }]
+const initialMessages: Record<string, Message[]> = {
+  'drocsid-hq:general': [
+    { id: 1, user: 'Mika', initials: 'MK', color: '#8b7cf6', time: '10:24', text: 'Welcome to the first look at Drocsid X 👋' },
+    { id: 2, user: 'alex.exe', initials: 'AX', color: '#45b6a5', time: '10:26', text: 'The layout is clean. What should we build first?' },
+    { id: 3, user: 'Mika', initials: 'MK', color: '#8b7cf6', time: '10:28', text: 'Text chat today, voice rooms next. One step at a time.' },
+  ],
+  'drocsid-hq:welcome': [
+    { id: 4, user: 'Mika', initials: 'MK', color: '#8b7cf6', time: '09:10', text: 'This is the welcome channel. Say hi!' },
+  ],
+}
+const defaultProfile: UserProfile = { name: 'You', status: 'Online', customStatus: 'Just exploring', color: '#b27d54' }
+const defaultPreferences: Preferences = {
+  theme: 'midnight', accent: '#7667dc', compact: false, showMembers: true,
+  desktopNotifications: false, soundEffects: false, showActivity: true, reduceMotion: false,
+}
+const accentChoices = ['#7667dc', '#398bd8', '#1ca68a', '#d17b45', '#d45b88', '#8b9b45']
+const emojiChoices = ['😀', '😂', '🥹', '😍', '🔥', '❤️', '👍', '👀', '🎮', '✨', '💀', '🚀']
+
+function useStoredState<T>(key: string, fallback: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const stored = window.localStorage.getItem(key)
+      return stored ? { ...fallback, ...JSON.parse(stored) } as T : fallback
+    } catch { return fallback }
+  })
+  useEffect(() => {
+    try { window.localStorage.setItem(key, JSON.stringify(value)) } catch { /* Storage can be disabled. */ }
+  }, [key, value])
+  return [value, setValue] as const
+}
+
 function App() {
-  const [active, setActive] = useState('general')
-  const [messages, setMessages] = useState<Record<string, Message[]>>({ general: initialMessages, welcome: [{ id: 4, user: 'Mika', initials: 'MK', color: '#8b7cf6', time: '09:10', text: 'This is the welcome channel. Say hi!' }], 'share-your-setup': [], 'ideas-and-feedback': [] })
+  const [workspaces, setWorkspaces] = useStoredState<Workspace[]>('drocsid-x-workspaces-v2', defaultWorkspaces)
+  const [messages, setMessages] = useStoredState<Record<string, Message[]>>('drocsid-x-messages-v2', initialMessages)
+  const [profile, setProfile] = useStoredState<UserProfile>('drocsid-x-profile-v2', defaultProfile)
+  const [preferences, setPreferences] = useStoredState<Preferences>('drocsid-x-preferences-v2', defaultPreferences)
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState('drocsid-hq')
+  const [activeChannel, setActiveChannel] = useState('general')
   const [draft, setDraft] = useState('')
   const [muted, setMuted] = useState(false)
   const [deafened, setDeafened] = useState(false)
   const [search, setSearch] = useState('')
-  const [showMembers, setShowMembers] = useState(true)
+  const [showMembers, setShowMembers] = useState(defaultPreferences.showMembers)
   const [notice, setNotice] = useState('')
-  const currentMessages = messages[active] ?? []
-  const filteredPeople = useMemo(() => people.filter(p => p.name.toLowerCase().includes(search.toLowerCase())), [search])
+  const [modal, setModal] = useState<'settings' | 'server' | 'create-channel' | 'create-server' | null>(null)
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('profile')
+  const [channelNameDraft, setChannelNameDraft] = useState('')
+  const [serverNameDraft, setServerNameDraft] = useState('')
+  const [serverTopicDraft, setServerTopicDraft] = useState('')
+  const [newServerDraft, setNewServerDraft] = useState('')
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+
+  const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId) ?? workspaces[0]
+  const currentMessages = activeWorkspace ? (messages[\`\${activeWorkspace.id}:\${activeChannel}\`] ?? []) : []
+  const people = useMemo(() => [
+    { name: profile.name || 'You', status: profile.status, color: profile.color },
+    { name: 'Mika', status: 'Online', color: '#8b7cf6' },
+    { name: 'alex.exe', status: 'Online', color: '#45b6a5' },
+    { name: 'nora', status: 'Away', color: '#e5a65b' },
+    { name: 'Jules', status: 'Do not disturb', color: '#d47ba5' },
+  ], [profile])
+  const filteredPeople = useMemo(() => people.filter(p => p.name.toLowerCase().includes(search.toLowerCase())), [people, search])
+
+  useEffect(() => {
+    if (activeWorkspace && !activeWorkspace.channels.includes(activeChannel)) {
+      setActiveChannel(activeWorkspace.channels[0] ?? 'general')
+    }
+  }, [activeWorkspace, activeChannel])
+
+  function toast(text: string) {
+    setNotice(text)
+    window.setTimeout(() => setNotice(''), 2800)
+  }
+  function openSettings(tab: SettingsTab = 'profile') {
+    setSettingsTab(tab)
+    setModal('settings')
+  }
   function sendMessage() {
     const text = draft.trim()
-    if (!text) return
-    const next: Message = { id: Date.now(), user: 'You', initials: 'YO', color: '#d49b64', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text }
-    setMessages(old => ({ ...old, [active]: [...(old[active] ?? []), next] }))
+    if (!text || !activeWorkspace) return
+    const key = \`\${activeWorkspace.id}:\${activeChannel}\`
+    const next: Message = {
+      id: Date.now(), user: profile.name || 'You', initials: (profile.name || 'You').slice(0, 2).toUpperCase(),
+      color: profile.color, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text,
+    }
+    setMessages(old => ({ ...old, [key]: [...(old[key] ?? []), next] }))
     setDraft('')
   }
-  function toast(text: string) { setNotice(text); window.setTimeout(() => setNotice(''), 2600) }
-  return <div className="app-shell">
+  function createChannel() {
+    if (!activeWorkspace) return
+    const clean = channelNameDraft.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+    if (!clean) { toast('Enter a channel name first.'); return }
+    if (activeWorkspace.channels.includes(clean)) { toast('That channel already exists.'); return }
+    setWorkspaces(old => old.map(w => w.id === activeWorkspace.id ? { ...w, channels: [...w.channels, clean] } : w))
+    setActiveChannel(clean)
+    setChannelNameDraft('')
+    setModal(null)
+    toast(\`#\${clean} created\`)
+  }
+  function removeChannel(name: string) {
+    if (!activeWorkspace) return
+    if (activeWorkspace.channels.length <= 1) { toast('A server must keep at least one text channel.'); return }
+    if (!window.confirm(\`Delete #\${name}? Messages in this local channel will no longer be shown.\`)) return
+    setWorkspaces(old => old.map(w => w.id === activeWorkspace.id ? { ...w, channels: w.channels.filter(c => c !== name) } : w))
+    if (activeChannel === name) setActiveChannel(activeWorkspace.channels.find(c => c !== name) ?? 'general')
+    toast(\`#\${name} deleted\`)
+  }
+  function createWorkspace() {
+    const name = newServerDraft.trim()
+    if (!name) { toast('Enter a server name first.'); return }
+    const next: Workspace = { id: \`server-\${Date.now()}\`, name, topic: 'A new place to talk.', channels: ['general', 'off-topic'] }
+    setWorkspaces(old => [...old, next])
+    setActiveWorkspaceId(next.id)
+    setActiveChannel('general')
+    setNewServerDraft('')
+    setModal(null)
+    toast(\`\${name} created on this device\`)
+  }
+  function saveWorkspaceSettings() {
+    if (!activeWorkspace) return
+    const name = serverNameDraft.trim()
+    if (!name) { toast('Server name cannot be empty.'); return }
+    setWorkspaces(old => old.map(w => w.id === activeWorkspace.id ? { ...w, name, topic: serverTopicDraft.trim() || 'A place to talk.' } : w))
+    setModal(null)
+    toast('Server settings saved')
+  }
+  function deleteWorkspace() {
+    if (!activeWorkspace || workspaces.length <= 1) { toast('Keep at least one server in your workspace list.'); return }
+    if (!window.confirm(\`Delete "\${activeWorkspace.name}" from this browser?\`)) return
+    const remaining = workspaces.filter(w => w.id !== activeWorkspace.id)
+    setWorkspaces(remaining)
+    setActiveWorkspaceId(remaining[0].id)
+    setActiveChannel(remaining[0].channels[0] ?? 'general')
+    setModal(null)
+    toast('Server removed from this device')
+  }
+  function deleteMessage(messageId: number) {
+    if (!activeWorkspace) return
+    const key = \`\${activeWorkspace.id}:\${activeChannel}\`
+    setMessages(old => ({ ...old, [key]: (old[key] ?? []).filter(m => m.id !== messageId) }))
+  }
+  function updateProfile<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
+    setProfile(old => ({ ...old, [key]: value }))
+  }
+  function updatePreferences<K extends keyof Preferences>(key: K, value: Preferences[K]) {
+    setPreferences(old => ({ ...old, [key]: value }))
+    if (key === 'showMembers') setShowMembers(Boolean(value))
+  }
+
+  return <div
+    className={\`app-shell theme-\${preferences.theme}\${preferences.compact ? ' compact' : ''}\${preferences.reduceMotion ? ' reduce-motion' : ''}\`}
+    style={{ ['--accent' as string]: preferences.accent } as React.CSSProperties}
+  >
     <aside className="server-rail">
       <div className="brand-mark">D<span>X</span></div>
       <div className="rail-divider" />
-      <button className="server-icon selected" title="Drocsid HQ">D</button>
-      <button className="server-icon alt" title="Game Lounge" onClick={() => toast('More communities are coming soon.')}>G</button>
-      <button className="add-server" title="Add a server" onClick={() => toast('Server creation will be added with accounts.') }><Plus size={21}/></button>
-      <div className="rail-bottom"><button className="icon-button" title="Activity"><Activity size={19}/></button></div>
+      {workspaces.map(workspace => <button
+        key={workspace.id}
+        className={\`server-icon\${activeWorkspace?.id === workspace.id ? ' selected' : ''}\`}
+        title={workspace.name}
+        onClick={() => { setActiveWorkspaceId(workspace.id); setActiveChannel(workspace.channels[0] ?? 'general') }}
+      >{workspace.name.slice(0, 1).toUpperCase()}</button>)}
+      <button className="add-server" title="Create a server" onClick={() => setModal('create-server')}><Plus size={21}/></button>
+      {preferences.showActivity && <div className="rail-bottom"><button className="icon-button" title="Activity and privacy" onClick={() => openSettings('privacy')}><Activity size={19}/></button></div>}
     </aside>
+
     <aside className="channel-sidebar">
-      <button className="workspace-switch"><span><span className="workspace-glyph">D</span> Drocsid HQ</span><MoreHorizontal size={19}/></button>
+      <button className="workspace-switch" onClick={() => {
+        if (activeWorkspace) {
+          setServerNameDraft(activeWorkspace.name)
+          setServerTopicDraft(activeWorkspace.topic)
+          setModal('server')
+        }
+      }}>
+        <span><span className="workspace-glyph">{activeWorkspace?.name.slice(0, 1).toUpperCase() ?? 'D'}</span> {activeWorkspace?.name ?? 'Drocsid'}</span>
+        <ChevronDown size={17}/>
+      </button>
       <div className="sidebar-scroll">
-        <div className="side-label">YOUR SPACE <button onClick={() => toast('Invite links are coming with the backend.')}><Plus size={15}/></button></div>
-        <div className="channel-list">{channels.map(c => <button key={c.name} className={active === c.name ? 'channel active' : 'channel'} onClick={() => setActive(c.name)}><Hash size={17}/><span>{c.name}</span>{c.unread && active !== c.name && <i/>}</button>)}</div>
-        <div className="side-label voice-label">VOICE ROOMS <button onClick={() => toast('Voice rooms are planned for the next milestone.')}><Plus size={15}/></button></div>
-        <button className="voice-channel" onClick={() => toast('Voice chat is not connected yet. WebRTC is planned next.')}><Volume2 size={16}/> The Hangout</button>
-        <div className="voice-hint"><span className="live-dot"/> Voice rooms arrive next</div>
+        <div className="side-label">TEXT CHANNELS <button title="Create channel" onClick={() => setModal('create-channel')}><Plus size={15}/></button></div>
+        <div className="channel-list">{activeWorkspace?.channels.map(channel => <div className={\`channel-row\${activeChannel === channel ? ' selected' : ''}\`} key={channel}>
+          <button className={activeChannel === channel ? 'channel active' : 'channel'} onClick={() => setActiveChannel(channel)}>
+            <Hash size={17}/><span>{channel}</span>
+          </button>
+          <button className="channel-delete" title={\`Delete \${channel}\`} onClick={() => removeChannel(channel)}><X size={13}/></button>
+        </div>)}</div>
+        <div className="side-label voice-label">VOICE ROOMS <button title="Voice rooms" onClick={() => toast('Voice rooms need a real-time voice server.')}><Plus size={15}/></button></div>
+        <button className="voice-channel" onClick={() => toast('Voice chat is not connected yet. A voice server is still required.')}><Volume2 size={16}/> The Hangout</button>
+        <div className="voice-hint"><span className="live-dot"/> Voice preview · not connected</div>
       </div>
-      <div className="profile-card"><div className="avatar me">YO<span className="status-dot"/></div><div className="profile-meta"><b>You</b><small>Just exploring</small></div><button className="icon-button" title="Settings" onClick={() => toast('Settings will be available with accounts.')}><Settings size={17}/></button></div>
+      <button className="profile-card" onClick={() => openSettings('profile')}>
+        <div className="avatar me" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}<span className="status-dot"/></div>
+        <div className="profile-meta"><b>{profile.name || 'You'}</b><small>{profile.customStatus || profile.status}</small></div>
+        <Settings size={17} className="profile-settings-icon"/>
+      </button>
     </aside>
+
     <main className="chat-panel">
-      <header className="topbar"><div className="channel-heading"><Hash size={20}/><b>{active}</b><span className="topbar-separator"/><span className="channel-topic">A place for good conversations.</span></div><div className="top-actions"><button className="icon-button" title="Notifications" onClick={() => toast('You are all caught up.')}><Bell size={19}/></button><button className="icon-button" title="Toggle members" onClick={() => setShowMembers(v => !v)}><Inbox size={19}/></button><div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a member"/></div></div></header>
-      <section className="messages-area"><div className="channel-intro"><div className="intro-hash"><Hash size={27}/></div><h1>Welcome to #{active}</h1><p>This is the beginning of the <b>#{active}</b> channel.</p><span className="intro-line"/></div>
-        <div className="message-list">{currentMessages.map(m => <article className="message" key={m.id}><div className="avatar" style={{ background: m.color }}>{m.initials}</div><div className="message-body"><div className="message-meta"><b>{m.user}</b><time>{m.time}</time></div><p>{m.text}</p></div></article>)}</div>
+      <header className="topbar">
+        <div className="channel-heading"><Hash size={20}/><b>{activeChannel}</b><span className="topbar-separator"/><span className="channel-topic">{activeWorkspace?.topic}</span></div>
+        <div className="top-actions">
+          <button className="icon-button" title="Notification settings" onClick={() => openSettings('notifications')}><Bell size={19}/></button>
+          <button className="icon-button" title="Toggle members" onClick={() => setShowMembers(v => !v)}><Inbox size={19}/></button>
+          <div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a member" aria-label="Find a member"/></div>
+        </div>
+      </header>
+      <section className="messages-area">
+        <div className="channel-intro">
+          <div className="intro-hash"><Hash size={27}/></div>
+          <h1>Welcome to #{activeChannel}</h1>
+          <p>This is the beginning of the <b>#{activeChannel}</b> channel.</p>
+          <span className="intro-line"/>
+        </div>
+        <div className="message-list">
+          {currentMessages.map(message => <article className="message" key={message.id}>
+            <div className="avatar" style={{ background: message.color }}>{message.initials}</div>
+            <div className="message-body">
+              <div className="message-meta"><b>{message.user}</b><time>{message.time}</time>
+                {message.user === profile.name && <button className="message-delete" title="Delete message" onClick={() => deleteMessage(message.id)}><Trash2 size={13}/></button>}
+              </div>
+              <p>{message.text}</p>
+            </div>
+          </article>)}
+          {currentMessages.length === 0 && <div className="empty-channel"><MessageSquare size={25}/><b>No messages yet</b><span>Start the conversation in #{activeChannel}.</span></div>}
+        </div>
       </section>
-      <form className="composer" onSubmit={e => { e.preventDefault(); sendMessage() }}><button type="button" className="composer-plus" onClick={() => toast('File uploads will be added after authentication.')}><Plus size={20}/></button><input value={draft} onChange={e => setDraft(e.target.value)} placeholder={`Message #${active}`} aria-label="Write a message"/><button type="button" className="composer-tool" title="Emoji" onClick={() => setDraft(v => v + ' ✨')}><Smile size={19}/></button><button type="submit" className="send-button" disabled={!draft.trim()} title="Send message"><Send size={17}/></button></form>
-      <div className="demo-note"><Sparkles size={13}/> Preview mode · messages are currently stored in this browser session</div>
+      <form className="composer" onSubmit={e => { e.preventDefault(); sendMessage() }}>
+        <button type="button" className="composer-plus" title="Attachments" onClick={() => toast('File uploads will be added when storage and accounts are connected.')}><Plus size={20}/></button>
+        <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={\`Message #\${activeChannel}\`} aria-label="Write a message"/>
+        <div className="emoji-anchor">
+          <button type="button" className="composer-tool" title="Emoji" onClick={() => setShowEmojiPicker(v => !v)}><Smile size={19}/></button>
+          {showEmojiPicker && <div className="emoji-picker">{emojiChoices.map(emoji => <button type="button" key={emoji} onClick={() => { setDraft(v => v + emoji); setShowEmojiPicker(false) }}>{emoji}</button>)}</div>}
+        </div>
+        <button type="submit" className="send-button" disabled={!draft.trim()} title="Send message"><Send size={17}/></button>
+      </form>
+      <div className="demo-note"><Sparkles size={13}/> Local preview · messages and settings are saved in this browser</div>
     </main>
-    {showMembers && <aside className="members-sidebar"><div className="members-title">MEMBERS — {filteredPeople.length}</div><div className="member-group">ONLINE — {filteredPeople.filter(p => p.status === 'Online').length}</div>{filteredPeople.map(p => <div className="member" key={p.name}><div className="avatar small" style={{ background: p.color }}>{p.name.slice(0,2).toUpperCase()}<span className={p.status === 'Online' ? 'status-dot' : 'status-dot away'}/></div><span>{p.name}</span><span className="member-status">{p.status}</span></div>)}{filteredPeople.length === 0 && <p className="empty-search">No members found.</p>}<div className="member-footer"><Wifi size={14}/> Community preview</div></aside>}
-    <div className="voice-dock"><div className="voice-state"><span className="live-dot"/> Not connected to voice</div><div className="voice-controls"><button className={muted ? 'dock-btn active' : 'dock-btn'} onClick={() => setMuted(v => !v)} title="Toggle microphone">{muted ? <MicOff size={17}/> : <Mic size={17}/>}</button><button className={deafened ? 'dock-btn active' : 'dock-btn'} onClick={() => setDeafened(v => !v)} title="Toggle audio"><Headphones size={17}/></button><button className="dock-btn" onClick={() => toast('Voice connection is not implemented yet.')} title="Disconnect"><X size={17}/></button></div></div>
+
+    {showMembers && <aside className="members-sidebar">
+      <div className="members-title">MEMBERS — {filteredPeople.length}</div>
+      <div className="member-group">ONLINE — {filteredPeople.filter(p => p.status === 'Online').length}</div>
+      {filteredPeople.map((person, index) => <div className="member" key={\`\${person.name}-\${index}\`}>
+        <div className="avatar small" style={{ background: person.color }}>{person.name.slice(0, 2).toUpperCase()}<span className={\`status-dot\${person.status === 'Away' ? ' away' : ''}\`}/></div>
+        <span>{person.name}</span><span className="member-status">{person.status}</span>
+      </div>)}
+      {filteredPeople.length === 0 && <p className="empty-search">No members found.</p>}
+      <div className="member-footer"><Wifi size={14}/> Demo members · local preview</div>
+    </aside>}
+
+    <div className="voice-dock">
+      <div className="voice-state"><span className="live-dot"/> Not connected to voice</div>
+      <div className="voice-controls">
+        <button className={muted ? 'dock-btn active' : 'dock-btn'} onClick={() => { setMuted(v => !v); toast(muted ? 'Microphone visual mute turned off.' : 'Microphone visual mute turned on. No voice connection is active.') }} title="Toggle microphone preview">{muted ? <MicOff size={17}/> : <Mic size={17}/>}</button>
+        <button className={deafened ? 'dock-btn active' : 'dock-btn'} onClick={() => { setDeafened(v => !v); toast(deafened ? 'Audio preview turned on.' : 'Audio preview muted. No voice connection is active.') }} title="Toggle audio preview"><Headphones size={17}/></button>
+        <button className="dock-btn" onClick={() => toast('You are not connected to a voice room.')} title="Disconnect"><X size={17}/></button>
+      </div>
+    </div>
+
+    {modal === 'settings' && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
+      <section className="settings-window" role="dialog" aria-modal="true" aria-label="User settings">
+        <aside className="settings-nav">
+          <div className="settings-nav-title">USER SETTINGS</div>
+          <button className={settingsTab === 'profile' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('profile')}><UserRound size={16}/> My profile</button>
+          <button className={settingsTab === 'appearance' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('appearance')}><Palette size={16}/> Appearance</button>
+          <button className={settingsTab === 'notifications' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('notifications')}><BellRing size={16}/> Notifications</button>
+          <button className={settingsTab === 'privacy' ? 'settings-nav-item active' : 'settings-nav-item'} onClick={() => setSettingsTab('privacy')}><Shield size={16}/> Privacy & activity</button>
+          <div className="settings-nav-foot">DROCSID X · PREVIEW</div>
+        </aside>
+        <div className="settings-content">
+          <div className="settings-header"><div><span className="settings-kicker">SETTINGS</span><h2>{settingsTab === 'profile' ? 'My profile' : settingsTab === 'appearance' ? 'Appearance' : settingsTab === 'notifications' ? 'Notifications' : 'Privacy & activity'}</h2></div><button className="modal-close" onClick={() => setModal(null)} title="Close settings"><X size={19}/></button></div>
+          {settingsTab === 'profile' && <div className="settings-section">
+            <div className="profile-preview"><div className="profile-big-avatar" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}</div><div><b>{profile.name || 'You'}</b><span>{profile.status} · saved on this device</span></div></div>
+            <label className="field-label">DISPLAY NAME<input maxLength={24} value={profile.name} onChange={e => updateProfile('name', e.target.value)} placeholder="Your name"/></label>
+            <label className="field-label">CUSTOM STATUS<input maxLength={50} value={profile.customStatus} onChange={e => updateProfile('customStatus', e.target.value)} placeholder="What are you up to?"/></label>
+            <label className="field-label">STATUS<select value={profile.status} onChange={e => updateProfile('status', e.target.value)}><option>Online</option><option>Away</option><option>Do not disturb</option><option>Invisible</option></select></label>
+            <div className="field-label">AVATAR COLOR<div className="avatar-colors">{['#b27d54', '#7667dc', '#398bd8', '#1ca68a', '#d45b88', '#d17b45'].map(color => <button type="button" key={color} aria-label={\`Set avatar color \${color}\`} className={profile.color === color ? 'avatar-color selected' : 'avatar-color'} style={{ background: color }} onClick={() => updateProfile('color', color)} />)}</div></div>
+            <p className="settings-help">These profile details are local to this browser. Other users cannot see them yet.</p>
+          </div>}
+          {settingsTab === 'appearance' && <div className="settings-section">
+            <div className="setting-block"><b>Theme</b><span>Choose how Drocsid X looks on this device.</span><div className="theme-choices">
+              <button className={preferences.theme === 'midnight' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'midnight')}><span className="theme-swatch midnight-swatch"/>Midnight</button>
+              <button className={preferences.theme === 'oled' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'oled')}><span className="theme-swatch oled-swatch"/>OLED black</button>
+              <button className={preferences.theme === 'light' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'light')}><span className="theme-swatch light-swatch"/>Light</button>
+            </div></div>
+            <div className="setting-block"><b>Accent color</b><span>Change the highlight color across the interface.</span><div className="accent-choices">{accentChoices.map(color => <button type="button" key={color} aria-label={\`Set accent \${color}\`} className={preferences.accent === color ? 'accent-choice selected' : 'accent-choice'} style={{ background: color }} onClick={() => updatePreferences('accent', color)}>{preferences.accent === color && <Check size={15}/>}</button>)}</div></div>
+            <label className="setting-toggle"><span><b>Compact layout</b><small>Reduce spacing between channels and messages.</small></span><input type="checkbox" checked={preferences.compact} onChange={e => updatePreferences('compact', e.target.checked)}/><i/></label>
+            <label className="setting-toggle"><span><b>Reduce motion</b><small>Turn off most interface animations.</small></span><input type="checkbox" checked={preferences.reduceMotion} onChange={e => updatePreferences('reduceMotion', e.target.checked)}/><i/></label>
+          </div>}
+          {settingsTab === 'notifications' && <div className="settings-section">
+            <div className="setting-block"><b>Notifications</b><span>Choose how this browser should behave.</span></div>
+            <label className="setting-toggle"><span><b>Desktop notifications</b><small>Allow browser notifications when the site is open.</small></span><input type="checkbox" checked={preferences.desktopNotifications} onChange={async e => {
+              if (e.target.checked && 'Notification' in window) {
+                const permission = await window.Notification.requestPermission()
+                updatePreferences('desktopNotifications', permission === 'granted')
+                if (permission !== 'granted') toast('Browser notification permission was not granted.')
+              } else updatePreferences('desktopNotifications', false)
+            }}/><i/></label>
+            <label className="setting-toggle"><span><b>Sound effects</b><small>Notification sounds will be used when messaging is connected.</small></span><input type="checkbox" checked={preferences.soundEffects} onChange={e => updatePreferences('soundEffects', e.target.checked)}/><i/></label>
+            <p className="settings-help">Notifications from real conversations require a connected account and messaging server. This preview does not receive messages from other people.</p>
+          </div>}
+          {settingsTab === 'privacy' && <div className="settings-section">
+            <div className="setting-block"><b>Privacy controls</b><span>Control what is shown in this local preview.</span></div>
+            <label className="setting-toggle"><span><b>Show member list</b><small>Display the member column beside the chat.</small></span><input type="checkbox" checked={preferences.showMembers} onChange={e => updatePreferences('showMembers', e.target.checked)}/><i/></label>
+            <label className="setting-toggle"><span><b>Show activity button</b><small>Keep the activity shortcut in the server rail.</small></span><input type="checkbox" checked={preferences.showActivity} onChange={e => updatePreferences('showActivity', e.target.checked)}/><i/></label>
+            <div className="privacy-note"><Shield size={18}/><span><b>No account is connected</b><small>Your profile, preferences, servers and messages are stored only in this browser. Clearing site data removes them.</small></span></div>
+          </div>}
+          <div className="settings-footer"><span>Changes save automatically on this device.</span><button className="primary-button" onClick={() => setModal(null)}>Done</button></div>
+        </div>
+      </section>
+    </div>}
+
+    {modal === 'server' && activeWorkspace && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
+      <section className="simple-modal" role="dialog" aria-modal="true" aria-label="Server settings">
+        <div className="simple-modal-header"><div><span className="settings-kicker">WORKSPACE</span><h2>Server settings</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
+        <label className="field-label">SERVER NAME<input maxLength={32} value={serverNameDraft} onChange={e => setServerNameDraft(e.target.value)}/></label>
+        <label className="field-label">SERVER DESCRIPTION<input maxLength={90} value={serverTopicDraft} onChange={e => setServerTopicDraft(e.target.value)}/></label>
+        <div className="simple-modal-actions"><button className="danger-button" onClick={deleteWorkspace}>Delete server</button><button className="primary-button" onClick={saveWorkspaceSettings}>Save changes</button></div>
+        <p className="settings-help">Server changes apply only to this browser. A shared server needs a backend.</p>
+      </section>
+    </div>}
+
+    {modal === 'create-channel' && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
+      <section className="simple-modal" role="dialog" aria-modal="true" aria-label="Create channel">
+        <div className="simple-modal-header"><div><span className="settings-kicker">NEW CHANNEL</span><h2>Create a text channel</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
+        <label className="field-label">CHANNEL NAME<input autoFocus maxLength={32} value={channelNameDraft} onChange={e => setChannelNameDraft(e.target.value)} placeholder="e.g. clips-and-memes"/></label>
+        <p className="settings-help">Use letters, numbers, hyphens or underscores. The channel is saved in this browser.</p>
+        <div className="simple-modal-actions"><button className="secondary-button" onClick={() => setModal(null)}>Cancel</button><button className="primary-button" onClick={createChannel}>Create channel</button></div>
+      </section>
+    </div>}
+
+    {modal === 'create-server' && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null) }}>
+      <section className="simple-modal" role="dialog" aria-modal="true" aria-label="Create server">
+        <div className="simple-modal-header"><div><span className="settings-kicker">NEW WORKSPACE</span><h2>Create a server</h2></div><button className="modal-close" onClick={() => setModal(null)}><X size={19}/></button></div>
+        <label className="field-label">SERVER NAME<input autoFocus maxLength={32} value={newServerDraft} onChange={e => setNewServerDraft(e.target.value)} placeholder="My community"/></label>
+        <p className="settings-help">Creates a local workspace with #general and #off-topic. It will not be visible to other people until accounts and a server are connected.</p>
+        <div className="simple-modal-actions"><button className="secondary-button" onClick={() => setModal(null)}>Cancel</button><button className="primary-button" onClick={createWorkspace}>Create server</button></div>
+      </section>
+    </div>}
+
     {notice && <div className="toast">{notice}</div>}
   </div>
 }
+
 export default App
