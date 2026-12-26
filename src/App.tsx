@@ -405,34 +405,40 @@ function App() {
             <p className="settings-help">{t('localProfileHelp')}</p>
           </div>}
           {settingsTab === 'appearance' && <div className="settings-section">
-            <div className="setting-block"><b>Theme</b><span>Choose how Drocsid X looks on this device.</span><div className="theme-choices">
-              <button className={preferences.theme === 'midnight' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'midnight')}><span className="theme-swatch midnight-swatch"/>Midnight</button>
-              <button className={preferences.theme === 'oled' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'oled')}><span className="theme-swatch oled-swatch"/>OLED black</button>
-              <button className={preferences.theme === 'light' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'light')}><span className="theme-swatch light-swatch"/>Light</button>
+            <div className="setting-block"><b>{t('theme')}</b><span>{t('themeHelp')}</span><div className="theme-choices">
+              <button className={preferences.theme === 'midnight' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'midnight')}><span className="theme-swatch midnight-swatch"/>{t('midnight')}</button>
+              <button className={preferences.theme === 'oled' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'oled')}><span className="theme-swatch oled-swatch"/>{t('oled')}</button>
+              <button className={preferences.theme === 'light' ? 'theme-choice selected' : 'theme-choice'} onClick={() => updatePreferences('theme', 'light')}><span className="theme-swatch light-swatch"/>{t('light')}</button>
             </div></div>
-            <div className="setting-block"><b>Accent color</b><span>Change the highlight color across the interface.</span><div className="accent-choices">{accentChoices.map(color => <button type="button" key={color} aria-label={`Set accent ${color}`} className={preferences.accent === color ? 'accent-choice selected' : 'accent-choice'} style={{ background: color }} onClick={() => updatePreferences('accent', color)}>{preferences.accent === color && <Check size={15}/>}</button>)}</div></div>
-            <label className="setting-toggle"><span><b>Compact layout</b><small>Reduce spacing between channels and messages.</small></span><input type="checkbox" checked={preferences.compact} onChange={e => updatePreferences('compact', e.target.checked)}/><i/></label>
-            <label className="setting-toggle"><span><b>Reduce motion</b><small>Turn off most interface animations.</small></span><input type="checkbox" checked={preferences.reduceMotion} onChange={e => updatePreferences('reduceMotion', e.target.checked)}/><i/></label>
+            <div className="setting-block"><b>{t('accentColor')}</b><span>{t('accentHelp')}</span><div className="accent-choices">{accentChoices.map(color => <button type="button" key={color} aria-label={`Set accent ${color}`} className={preferences.accent === color ? 'accent-choice selected' : 'accent-choice'} style={{ background: color }} onClick={() => updatePreferences('accent', color)}>{preferences.accent === color && <Check size={15}/>}</button>)}</div></div>
+            <label className="setting-toggle"><span><b>{t('compactLayout')}</b><small>{t('compactHelp')}</small></span><input type="checkbox" checked={preferences.compact} onChange={e => updatePreferences('compact', e.target.checked)}/><i/></label>
+            <label className="setting-toggle"><span><b>{t('reduceMotion')}</b><small>{t('reduceMotionHelp')}</small></span><input type="checkbox" checked={preferences.reduceMotion} onChange={e => updatePreferences('reduceMotion', e.target.checked)}/><i/></label>
+          </div>}
+          {settingsTab === 'language' && <div className="settings-section">
+            <div className="setting-block"><b>{t('interfaceLanguage')}</b><span>{t('languageHelp')}</span></div>
+            <label className="field-label">{t('languageLabel')}<select value={preferences.language} onChange={e => updatePreferences('language', e.target.value as Preferences['language'])}><option value="en">English</option><option value="ru">Русский</option><option value="lt">Lietuvių</option></select></label>
+            <label className="field-label">{t('timeFormat')}<select value={preferences.timeFormat} onChange={e => updatePreferences('timeFormat', e.target.value as Preferences['timeFormat'])}><option value="24h">{t('twentyFour')}</option><option value="12h">{t('twelve')}</option></select></label>
+            <p className="settings-help">Drocsid X · English, Russian and Lithuanian are available in this preview.</p>
           </div>}
           {settingsTab === 'notifications' && <div className="settings-section">
-            <div className="setting-block"><b>Notifications</b><span>Choose how this browser should behave.</span></div>
-            <label className="setting-toggle"><span><b>Desktop notifications</b><small>Allow browser notifications when the site is open.</small></span><input type="checkbox" checked={preferences.desktopNotifications} onChange={async e => {
+            <div className="setting-block"><b>{t('notifications')}</b><span>{t('notificationOptions')}</span></div>
+            <label className="setting-toggle"><span><b>{t('desktopNotifications')}</b><small>{t('desktopNotificationsHelp')}</small></span><input type="checkbox" checked={preferences.desktopNotifications} onChange={async e => {
               if (e.target.checked && 'Notification' in window) {
                 const permission = await window.Notification.requestPermission()
                 updatePreferences('desktopNotifications', permission === 'granted')
                 if (permission !== 'granted') toast('Browser notification permission was not granted.')
               } else updatePreferences('desktopNotifications', false)
             }}/><i/></label>
-            <label className="setting-toggle"><span><b>Sound effects</b><small>Notification sounds will be used when messaging is connected.</small></span><input type="checkbox" checked={preferences.soundEffects} onChange={e => updatePreferences('soundEffects', e.target.checked)}/><i/></label>
-            <p className="settings-help">Notifications from real conversations require a connected account and messaging server. This preview does not receive messages from other people.</p>
+            <label className="setting-toggle"><span><b>{t('soundEffects')}</b><small>{t('soundEffectsHelp')}</small></span><input type="checkbox" checked={preferences.soundEffects} onChange={e => updatePreferences('soundEffects', e.target.checked)}/><i/></label>
+            <p className="settings-help">{t('notificationHelp')}</p>
           </div>}
           {settingsTab === 'privacy' && <div className="settings-section">
-            <div className="setting-block"><b>Privacy controls</b><span>Control what is shown in this local preview.</span></div>
-            <label className="setting-toggle"><span><b>Show member list</b><small>Display the member column beside the chat.</small></span><input type="checkbox" checked={preferences.showMembers} onChange={e => updatePreferences('showMembers', e.target.checked)}/><i/></label>
-            <label className="setting-toggle"><span><b>Show activity button</b><small>Keep the activity shortcut in the server rail.</small></span><input type="checkbox" checked={preferences.showActivity} onChange={e => updatePreferences('showActivity', e.target.checked)}/><i/></label>
-            <div className="privacy-note"><Shield size={18}/><span><b>No account is connected</b><small>Your profile, preferences, servers and messages are stored only in this browser. Clearing site data removes them.</small></span></div>
+            <div className="setting-block"><b>{t('privacyControls')}</b><span>{t('privacyHelp')}</span></div>
+            <label className="setting-toggle"><span><b>{t('showMemberList')}</b><small>{t('showMemberListHelp')}</small></span><input type="checkbox" checked={preferences.showMembers} onChange={e => updatePreferences('showMembers', e.target.checked)}/><i/></label>
+            <label className="setting-toggle"><span><b>{t('showActivityButton')}</b><small>{t('showActivityHelp')}</small></span><input type="checkbox" checked={preferences.showActivity} onChange={e => updatePreferences('showActivity', e.target.checked)}/><i/></label>
+            <div className="privacy-note"><Shield size={18}/><span><b>{t('noAccount')}</b><small>{t('noAccountDetails')}</small></span></div>
           </div>}
-          <div className="settings-footer"><span>Changes save automatically on this device.</span><button className="primary-button" onClick={() => setModal(null)}>Done</button></div>
+          <div className="settings-footer"><span>{t('autoSave')}</span><button className="primary-button" onClick={() => setModal(null)}>{t('done')}</button></div>
         </div>
       </section>
     </div>}
