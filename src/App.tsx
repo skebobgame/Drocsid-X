@@ -304,16 +304,16 @@ function App() {
         <ChevronDown size={17}/>
       </button>
       <div className="sidebar-scroll">
-        <div className="side-label">TEXT CHANNELS <button title="Create channel" onClick={() => setModal('create-channel')}><Plus size={15}/></button></div>
+        <div className="side-label">{t('textChannels')} <button title="Create channel" onClick={() => setModal('create-channel')}><Plus size={15}/></button></div>
         <div className="channel-list">{activeWorkspace?.channels.map(channel => <div className={`channel-row${activeChannel === channel ? ' selected' : ''}`} key={channel}>
           <button className={activeChannel === channel ? 'channel active' : 'channel'} onClick={() => setActiveChannel(channel)}>
             <Hash size={17}/><span>{channel}</span>
           </button>
           <button className="channel-delete" title={`Delete ${channel}`} onClick={() => removeChannel(channel)}><X size={13}/></button>
         </div>)}</div>
-        <div className="side-label voice-label">VOICE ROOMS <button title="Voice rooms" onClick={() => toast('Voice rooms need a real-time voice server.')}><Plus size={15}/></button></div>
+        <div className="side-label voice-label">{t('voiceRooms')} <button title="Voice rooms" onClick={() => toast('Voice rooms need a real-time voice server.')}><Plus size={15}/></button></div>
         <button className="voice-channel" onClick={() => toast('Voice chat is not connected yet. A voice server is still required.')}><Volume2 size={16}/> The Hangout</button>
-        <div className="voice-hint"><span className="live-dot"/> Voice preview · not connected</div>
+        <div className="voice-hint"><span className="live-dot"/> {t('voicePreview')}</div>
       </div>
       <button className="profile-card" onClick={() => openSettings('profile')}>
         <div className="avatar me" style={{ background: profile.color }}>{(profile.name || 'You').slice(0, 2).toUpperCase()}<span className="status-dot"/></div>
@@ -327,7 +327,8 @@ function App() {
         <div className="channel-heading"><Hash size={20}/><b>{activeChannel}</b><span className="topbar-separator"/><span className="channel-topic">{activeWorkspace?.topic}</span></div>
         <div className="top-actions">
           <button className="icon-button" title="Notification settings" onClick={() => openSettings('notifications')}><Bell size={19}/></button>
-          <button className="icon-button" title="Toggle members" onClick={() => updatePreferences('showMembers', !showMembers)}><Inbox size={19}/></button>
+          <button className="icon-button" title={t('showMemberList')} onClick={() => updatePreferences('showMembers', !showMembers)}><Inbox size={19}/></button>
+          <div className="search-box message-search-box"><Search size={16}/><input value={messageSearch} onChange={e => setMessageSearch(e.target.value)} placeholder={t('searchMessages')} aria-label={t('searchMessages')}/></div>
           <div className="search-box"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a member" aria-label="Find a member"/></div>
         </div>
       </header>
@@ -338,19 +339,25 @@ function App() {
           <p>This is the beginning of the <b>#{activeChannel}</b> channel.</p>
           <span className="intro-line"/>
         </div>
+        {showPinned && <div className="pinned-panel"><div className="pinned-panel-title"><Pin size={14}/> {t('pinnedMessages')} <button onClick={() => setShowPinned(false)}><X size={14}/></button></div>{pinnedItems.length === 0 ? <p>{t('noMessages')}</p> : pinnedItems.map(m => <button className="pinned-item" key={m.id} onClick={() => setShowPinned(false)}><b>{m.user}</b><span>{m.text}</span></button>)}</div>}
         <div className="message-list">
-          {currentMessages.map(message => <article className="message" key={message.id}>
+          {visibleMessages.map(message => <article className="message" key={message.id}>
             <div className="avatar" style={{ background: message.color }}>{message.initials}</div>
             <div className="message-body">
               <div className="message-meta"><b>{message.user}</b><time>{message.time}</time>
-                {message.local && <button className="message-delete" title="Delete message" onClick={() => deleteMessage(message.id)}><Trash2 size={13}/></button>}
+                <div className="message-actions">
+                  <button title={t('copy')} onClick={() => void copyMessage(message)}><Copy size={13}/></button>
+                  <button title={currentPins.includes(message.id) ? t('unpin') : t('pin')} onClick={() => togglePin(message)}><Pin size={13}/></button>
+                  {message.local && <><button title={t('edit')} onClick={() => editMessage(message)}><Pencil size={13}/></button><button title={t('delete')} onClick={() => deleteMessage(message.id)}><Trash2 size={13}/></button></>}
+                </div>
               </div>
               <p>{message.text}</p>
             </div>
           </article>)}
-          {currentMessages.length === 0 && <div className="empty-channel"><MessageSquare size={25}/><b>No messages yet</b><span>Start the conversation in #{activeChannel}.</span></div>}
+          {currentMessages.length === 0 && <div className="empty-channel"><MessageSquare size={25}/><b>{t('noMessages')}</b><span>{t('startConversation')} #{activeChannel}.</span></div>}
         </div>
       </section>
+      {editingMessageId !== null && <div className="editing-banner"><span>{t('edit')} · #{activeChannel}</span><button type="button" onClick={() => { setEditingMessageId(null); setDraft('') }}>{t('cancelEdit')}</button></div>}
       <form className="composer" onSubmit={e => { e.preventDefault(); sendMessage() }}>
         <button type="button" className="composer-plus" title="Attachments" onClick={() => toast('File uploads will be added when storage and accounts are connected.')}><Plus size={20}/></button>
         <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={`Message #${activeChannel}`} aria-label="Write a message"/>
@@ -358,24 +365,24 @@ function App() {
           <button type="button" className="composer-tool" title="Emoji" onClick={() => setShowEmojiPicker(v => !v)}><Smile size={19}/></button>
           {showEmojiPicker && <div className="emoji-picker">{emojiChoices.map(emoji => <button type="button" key={emoji} onClick={() => { setDraft(v => v + emoji); setShowEmojiPicker(false) }}>{emoji}</button>)}</div>}
         </div>
-        <button type="submit" className="send-button" disabled={!draft.trim()} title="Send message"><Send size={17}/></button>
+        <button type="submit" className="send-button" disabled={!draft.trim()} title={editingMessageId !== null ? t('saveEdit') : 'Send message'}>{editingMessageId !== null ? <Check size={17}/> : <Send size={17}/>}</button>
       </form>
-      <div className="demo-note"><Sparkles size={13}/> Local preview · messages and settings are saved in this browser</div>
+      <div className="demo-note"><Sparkles size={13}/> {t('localPreviewNote')}</div>
     </main>
 
     {showMembers && <aside className="members-sidebar">
-      <div className="members-title">MEMBERS — {filteredPeople.length}</div>
-      <div className="member-group">ONLINE — {filteredPeople.filter(p => p.status === 'Online').length}</div>
+      <div className="members-title">{t('members')} — {filteredPeople.length}</div>
+      <div className="member-group">{t('online')} — {filteredPeople.filter(p => p.status === 'Online').length}</div>
       {filteredPeople.map((person, index) => <div className="member" key={`${person.name}-${index}`}>
         <div className="avatar small" style={{ background: person.color }}>{person.name.slice(0, 2).toUpperCase()}<span className={`status-dot${person.status === 'Away' ? ' away' : ''}`}/></div>
         <span>{person.name}</span><span className="member-status">{person.status}</span>
       </div>)}
       {filteredPeople.length === 0 && <p className="empty-search">No members found.</p>}
-      <div className="member-footer"><Wifi size={14}/> Demo members · local preview</div>
+      <div className="member-footer"><Wifi size={14}/> {t('demoMembers')}</div>
     </aside>}
 
     <div className="voice-dock">
-      <div className="voice-state"><span className="live-dot"/> Not connected to voice</div>
+      <div className="voice-state"><span className="live-dot"/> {t('voiceNotConnected')}</div>
       <div className="voice-controls">
         <button className={muted ? 'dock-btn active' : 'dock-btn'} onClick={() => { setMuted(v => !v); toast(muted ? 'Microphone visual mute turned off.' : 'Microphone visual mute turned on. No voice connection is active.') }} title="Toggle microphone preview">{muted ? <MicOff size={17}/> : <Mic size={17}/>}</button>
         <button className={deafened ? 'dock-btn active' : 'dock-btn'} onClick={() => { setDeafened(v => !v); toast(deafened ? 'Audio preview turned on.' : 'Audio preview muted. No voice connection is active.') }} title="Toggle audio preview"><Headphones size={17}/></button>
